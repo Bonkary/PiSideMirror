@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QWidget
 from PySide6.QtCore import Qt
-from ModUtils import ScreenUtils
+from ModuleUtils import ScreenUtils
 from CoreWidgets import *
 from PySide6.QtGui import QFont
 

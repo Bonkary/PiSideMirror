@@ -1,4 +1,4 @@
-from _constants import *
+from constants import *
 import config as cfg
 import inspect
 
@@ -33,3 +33,25 @@ class LoggingUtils:
             module = callerObject.__class__.__name__ if callerObject else "Unknown"
             print(module)
 
+class ModuleUtils:
+    ConfigTemplate = {
+        "name": "",
+        "position": {
+            "row": 0,
+            "column": 0
+        },
+        "size": {
+            "rows": 1,
+            "columns": 1
+        },
+        "visible": True
+    }
+    
+    @staticmethod
+    def getModuleName(module: object) -> str:
+        return module.__class__.__name__ if module else "Unknown"
+    
+    @staticmethod
+    def makeConfigFile(config: dict) -> dict:
+        pass
+        

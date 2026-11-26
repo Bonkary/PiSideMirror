@@ -19,6 +19,8 @@ for candidate in "$SCRIPT_DIR/venv/bin/python" "$SCRIPT_DIR/../venv/bin/python";
     [ -x "$candidate" ] && PYTHON="$candidate" && break
 done
 
+PYTHON="/venv/mirror/bin/python"
+
 # Runs inside the labwc session (labwc starts this script with --inner)
 if [ "$1" = "--inner" ]; then
     CONFIG="$(dirname "$MAIN")/config.json"
@@ -44,5 +46,31 @@ if [ -z "$XDG_RUNTIME_DIR" ]; then
     export XDG_RUNTIME_DIR="/run/user/$(id -u)"
     mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 fi
+
+# Hide the mouse cursor: build a cursor theme whose cursors are a single
+# transparent pixel, and point labwc (and the Qt app it launches) at it
+CURSOR_DIR="$XDG_RUNTIME_DIR/pisidemirror-cursors"
+"$PYTHON" - "$CURSOR_DIR/blank/cursors" <<'EOF'
+import os, struct, sys
+cursorDir = sys.argv[1]
+os.makedirs(cursorDir, exist_ok=True)
+# Xcursor file: header, one table-of-contents entry, one 1x1 transparent image
+imageChunk = struct.pack("<9I", 36, 0xFFFD0002, 1, 1, 1, 1, 0, 0, 0) + struct.pack("<I", 0)
+data = struct.pack("<4sIII", b"Xcur", 16, 0x10000, 1) + struct.pack("<III", 0xFFFD0002, 1, 28) + imageChunk
+names = ["default", "left_ptr", "arrow", "top_left_arrow", "pointer", "hand1", "hand2",
+         "text", "xterm", "ibeam", "crosshair", "cross", "move", "grab", "grabbing",
+         "wait", "watch", "progress", "help", "not-allowed", "all-scroll",
+         "n-resize", "s-resize", "e-resize", "w-resize", "ne-resize", "nw-resize",
+         "se-resize", "sw-resize", "ns-resize", "ew-resize", "nesw-resize", "nwse-resize",
+         "col-resize", "row-resize", "top_side", "bottom_side", "left_side", "right_side",
+         "top_left_corner", "top_right_corner", "bottom_left_corner", "bottom_right_corner",
+         "sb_h_double_arrow", "sb_v_double_arrow", "fleur", "size_all"]
+for name in names:
+    with open(os.path.join(cursorDir, name), "wb") as f:
+        f.write(data)
+EOF
+export XCURSOR_PATH="$CURSOR_DIR"
+export XCURSOR_THEME=blank
+export XCURSOR_SIZE=1
 
 exec labwc -s "$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}") --inner"

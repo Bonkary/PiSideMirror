@@ -1,7 +1,7 @@
 import subprocess
 import config as cfg
 import json
-from _constants import SettingNames, ConfigOptions
+from constants import SettingNames, ConfigOptions
 
 def calculate_grid_size():
     screenRes = cfg.Settings.Resolution

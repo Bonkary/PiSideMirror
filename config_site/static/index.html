@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PiSideMirror</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <button class="menuButton" id="menuButton" aria-label="Show configs">☰</button>
+        <h1>PiSideMirror</h1>
+        <button class="button restartButton" id="restartButton">⟳ Restart Mirror</button>
+    </header>
+
+    <div class="shell">
+        <nav class="sidebar" id="sidebar">
+            <button class="navItem" data-view="layout">
+                <span class="navIcon">▦</span> Layout
+            </button>
+            <button class="navItem" data-view="main">
+                <span class="navIcon">⚙</span> Main settings
+            </button>
+            <div class="navHeading">Modules</div>
+            <div id="moduleNav"></div>
+        </nav>
+
+        <main class="content" id="content">
+            <p class="muted">Loading…</p>
+        </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

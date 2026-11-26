@@ -135,10 +135,14 @@ class WeekStrip(QWidget):
 
 
 class Calendar(QModule):
+    # Subclasses (like CalendarWide) change these and override the layout hooks below
+    CONFIG_PATH = CONFIG_PATH
+    GRID_SIZE = (1, 1)
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.gridSize = (1, 1)
+        self.gridSize = self.GRID_SIZE
         self.setBackgroundColor('black')
 
         self.source, self.daysAhead, self.maxEvents = self._loadSettings()
@@ -151,6 +155,24 @@ class Calendar(QModule):
         self.results.fetched.connect(self._onFetched)
         self.results.failed.connect(self._onFailed)
 
+        self._buildLayout()
+        self._applySizes()
+        self._render()
+
+        self.refreshTimer = QTimer(self)
+        self.refreshTimer.timeout.connect(self.refresh)
+        self.refreshTimer.start(REFRESH_MS)
+        QTimer.singleShot(0, self.refresh)
+
+        # Redraw every minute so finished events drop off and the day rolls over
+        self.redrawTimer = QTimer(self)
+        self.redrawTimer.timeout.connect(self._render)
+        self.redrawTimer.start(REDRAW_MS)
+
+    # ----- setup -----
+
+    def _buildLayout(self):
+        """Creates monthLabel, the week strip, the agenda list and layoutMain."""
         self.monthLabel = QLabel(self)
         self.weekStrip = WeekStrip(self)
 
@@ -168,29 +190,23 @@ class Calendar(QModule):
         self.layoutMain.addWidget(agendaWidget, 1)
         self.setLayout(self.layoutMain)
 
-        self._applySizes()
-        self._render()
-
-        self.refreshTimer = QTimer(self)
-        self.refreshTimer.timeout.connect(self.refresh)
-        self.refreshTimer.start(REFRESH_MS)
-        QTimer.singleShot(0, self.refresh)
-
-        # Redraw every minute so finished events drop off and the day rolls over
-        self.redrawTimer = QTimer(self)
-        self.redrawTimer.timeout.connect(self._render)
-        self.redrawTimer.start(REDRAW_MS)
-
-    # ----- setup -----
-
     @staticmethod
-    def _loadSettings() -> tuple[CalDavSource | None, int, int]:
+    def _readConfig(config_path: Path) -> dict:
         try:
-            data = json.loads(CONFIG_PATH.read_text())
+            data = json.loads(config_path.read_text())
         except (OSError, ValueError):
-            data = {}
+            return {}
+        return data if isinstance(data, dict) else {}
 
-        account = data.get("icloud") if isinstance(data.get("icloud"), dict) else {}
+    def _account(self, config_data: dict) -> dict:
+        """The {"username", "appPassword"} login to use."""
+        account = config_data.get("icloud")
+        return account if isinstance(account, dict) else {}
+
+    def _loadSettings(self) -> tuple[CalDavSource | None, int, int]:
+        data = self._readConfig(self.CONFIG_PATH)
+
+        account = self._account(data)
         username = str(account.get("username") or "").strip()
         password = str(account.get("appPassword") or "").strip()
         include = [str(name) for name in data.get("calendars") or [] if isinstance(name, str)]
@@ -230,7 +246,8 @@ class Calendar(QModule):
     # ----- networking -----
 
     def refresh(self):
-        if self.source is None or self.fetching:
+        # A module hidden in its config.json doesn't need to download anything
+        if self.source is None or self.fetching or self.isHidden():
             return
         self.fetching = True
 
@@ -280,22 +297,37 @@ class Calendar(QModule):
                                    e["start"] if not e["allDay"] else datetime.min))
         return events
 
-    def _render(self):
-        today = date.today()
-        weekStart = today - timedelta(days=(today.weekday() + 1) % 7)
-        self.monthLabel.setText(today.strftime("%B %Y").upper())
-
-        events = self._upcomingEvents()
-
+    @staticmethod
+    def _eventDots(events: list[dict], today: date) -> dict[date, list[str]]:
+        """The colors of the events on each day, for the dots under day numbers."""
         dots: dict[date, list[str]] = {}
         for event in events:
             dots.setdefault(max(_startDate(event), today), []).append(event["color"])
-        self.weekStrip.setData(weekStart, today, dots)
+        return dots
 
+    def _render(self):
+        today = date.today()
+        events = self._upcomingEvents()
+        self._renderHeader(today, events)
+        self._renderAgenda(today, events)
+
+    def _renderHeader(self, today: date, events: list[dict]):
+        weekStart = today - timedelta(days=(today.weekday() + 1) % 7)
+        self.monthLabel.setText(today.strftime("%B %Y").upper())
+        self.weekStrip.setData(weekStart, today, self._eventDots(events, today))
+
+    def _agendaHeight(self) -> int:
+        """How much height the agenda list has for its rows."""
+        margins = self.layoutMain.contentsMargins()
+        self.monthLabel.ensurePolished()
+        return (self.height() - margins.top() - margins.bottom()
+                - self.monthLabel.sizeHint().height() - self.weekStrip.height())
+
+    def _renderAgenda(self, today: date, events: list[dict]):
         self._clearAgenda()
 
         if self.source is None:
-            self._addMessage("Add your iCloud login\nin Calendar/config.json")
+            self._addMessage(f"Add your iCloud login\nin {type(self).__name__}/config.json")
             return
         if self.events is None:
             self._addMessage(self.error or "Loading calendar…")
@@ -305,10 +337,7 @@ class Calendar(QModule):
             return
 
         # Only add rows while they fit, so a busy week never overflows the cell
-        margins = self.layoutMain.contentsMargins()
-        self.monthLabel.ensurePolished()
-        budget = (self.height() - margins.top() - margins.bottom()
-                  - self.monthLabel.sizeHint().height() - self.weekStrip.height())
+        budget = self._agendaHeight()
 
         def fits(*widgets):
             nonlocal budget

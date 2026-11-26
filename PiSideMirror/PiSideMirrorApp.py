@@ -3,13 +3,44 @@ from QModuleCore import QModule
 import _utils as utils
 import config as cfg
 import Modules
-from _constants import *
+from constants import *
 import os
 import json
 from exceptions import *
-from ModUtils import LoggingUtils, ScreenUtils
+from ModuleUtils import LoggingUtils, ScreenUtils
+from ModuleAlts import resolveAlt
 
 POPULATED_COORDS: list[tuple[int,int]] = []
+
+GRID_ROWS = 4
+GRID_COLUMNS = 2
+
+
+def _positiveInt(value, fallback: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return fallback
+    return number if number >= 1 else fallback
+
+
+def moduleSpan(module_data: dict, module_widget: QModule, start_row: int, start_column: int) -> tuple[int, int]:
+    """How many rows and columns a module covers.
+
+    Uses "size" from the module's config.json, then the module's own gridSize,
+    then 1x1, and trims it so it never runs off the grid.
+    """
+    defaultRows, defaultColumns = getattr(module_widget, "gridSize", (1, 1))
+    size = module_data.get("size")
+    size = size if isinstance(size, dict) else {}
+
+    rows = _positiveInt(size.get("rows"), _positiveInt(defaultRows, 1))
+    columns = _positiveInt(size.get("columns"), _positiveInt(defaultColumns, 1))
+
+    rows = max(1, min(rows, GRID_ROWS - start_row))
+    columns = max(1, min(columns, GRID_COLUMNS - start_column))
+    return rows, columns
+
 
 class PiSideMirror(CoreWidget):
     def __init__(self, parent=None):
@@ -38,30 +69,30 @@ class PiSideMirror(CoreWidget):
             moduleDataPath = Dirs.Modules / moduleName / "config.json"
             moduleDataPath.touch(exist_ok=True)
             
-            try:
-                module: QModule = getattr(Modules, moduleName)()
-            except AttributeError:
+            data = moduleDataPath.read_text()
+            moduleClass = getattr(Modules, moduleName, None)
+
+            if data:
+                data: dict = json.loads(data)
+                if data.get('alts') or data.get('appliedAlt'):
+                    # Switches to the selected alt (or back to the module itself) and
+                    # saves the resulting config; see ModuleAlts.py
+                    data, altClass = resolveAlt(moduleName, data)
+                    if altClass is not None:
+                        moduleClass = altClass
+
+            if moduleClass is None:
                 Files.AppLog.write_text(f"\nUnable to find Module {moduleName}. Skipping.")
                 LoggingUtils.addToLog(f"Unable to find this module. Check __init__.py", module=moduleNames)
                 continue
-            
-            try:
-                moduleSize: tuple[int,int] = getattr(module, "gridSize")
-            except AttributeError:
-                Files.AppLog.write_text(f"\nCan't map {moduleName} since it's missing the 'gridSize' attribute. Skipping.")
-                LoggingUtils.addToLog(f"Missing 'gridSize' attribute in this module's __init__", module=moduleNames)
-                continue
-            
-            data = moduleDataPath.read_text()
+            module: QModule = moduleClass()
+
             if data:
-                data: dict = json.loads(data)
-                mainLayout.addWidget(
-                    module, 
-                    data["position"]['row'],
-                    data["position"]['column'],
-                    moduleSize[0],
-                    moduleSize[1],
-                )
+                row = data["position"]['row']
+                column = data["position"]['column']
+                # "size" in config.json sets how many grid cells the module covers
+                rowSpan, columnSpan = moduleSpan(data, module, row, column)
+                mainLayout.addWidget(module, row, column, rowSpan, columnSpan)
                 module.setVisible(data["visible"])
                 
             else:

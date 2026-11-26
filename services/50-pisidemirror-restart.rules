@@ -1,0 +1,17 @@
+// Lets the config site's "Restart Mirror" button run
+// "systemctl restart PiSideMirror" without a password.
+// It only allows restarting PiSideMirror.service, and only for the user the
+// config site runs as (pi). Change "pi" if pisidemirror-config.service uses another user.
+//
+// Install:
+//   sudo cp 50-pisidemirror-restart.rules /etc/polkit-1/rules.d/
+//   sudo systemctl restart polkit
+
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "PiSideMirror.service" &&
+        action.lookup("verb") == "restart" &&
+        subject.user == "pi") {
+        return polkit.Result.YES;
+    }
+});
