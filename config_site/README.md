@@ -66,7 +66,8 @@ expose it to the internet.
 ## Code layout
 
 `server.py` is the whole back end. The page is `static/index.html` and `static/style.css`,
-with its JavaScript split by job in `static/js/` (plain ES modules, no build step):
+with its JavaScript split by job in `static/js/` (plain ES modules, no build step). `static/icons/` has the
+browser and home screen icon: `icon.svg`, and PNG copies with square corners for phones. The icons load without the password.
 
 | File | What it's for |
 |---|---|

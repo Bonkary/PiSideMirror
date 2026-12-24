@@ -42,6 +42,7 @@ SECRET_PLACEHOLDER = "••••••••"
 SECRET_KEY_PATTERN = re.compile(r"password|secret|token|api_?key", re.IGNORECASE)
 MODULE_NAME_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
 MAX_BODY_BYTES = 1024 * 1024
+ICON_ROUTES = {f"/icons/{path.name}" for path in (STATIC_DIR / "icons").glob("icon*")}
 
 # Settings the site shows but never changes; saves always keep what's on disk.
 # Each entry is a path of keys into the config.
@@ -301,9 +302,13 @@ class Handler(SimpleHTTPRequestHandler):
     # ----- routes -----
 
     def do_GET(self):
+        route = urlparse(self.path).path
+        # Phones often fetch these without the password when adding the site to the home screen
+        if route in ICON_ROUTES:
+            super().do_GET()
+            return
         if not self._requireAuth():
             return
-        route = urlparse(self.path).path
 
         if route == "/api/summary":
             self._sendJson(HTTPStatus.OK, self.store.summary())

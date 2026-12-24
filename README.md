@@ -34,6 +34,41 @@ This is a personal project, and a good amount of it was "vibe coded".
 
 ## Installation
 
+### Phone App
+
+The app is the mirror's [config website](#config-website), where you change its settings. You can add it to
+your phone's home screen and open it from an icon. [Set up the Pi](#the-raspberry-pi) first, and
+connect your phone to the same network as the mirror.
+
+Open the website by the Pi's name instead of its number address, because the number can change
+and the icon would stop working. Run `hostname` on the Pi to see its name. If it's `raspberrypi`, open:
+
+```
+http://raspberrypi.local:8080
+```
+
+**iPhone or iPad (Safari)**
+
+1. Tap the **Share** button. If you don't see it, tap **⋯** first.
+2. Scroll down and tap **Add to Home Screen**.
+3. If there's an **Open as Web App** switch, leave it on.
+4. Give it a name, such as "Mirror", and tap **Add**.
+
+**Android (Chrome)**
+
+1. Tap the **⋮** menu.
+2. Tap **Add to Home screen**. If it asks, choose **Create shortcut**.
+3. Give it a name, such as "Mirror", and tap **Add**.
+
+With **Open as Web App** (iOS 26 or later), it opens in its own window without the browser's
+address bar. On older iPhones and on Android, the icon opens the website in the browser. Android
+only installs web apps from HTTPS sites, and this one uses plain HTTP.
+
+If the `.local` address doesn't open on your phone, use the number address instead, and reserve that
+address for the Pi in your router's settings so it doesn't change.
+
+### The Raspberry Pi
+
 You need a 64-bit Raspberry Pi OS with Python 3.12 or newer (Trixie or later), set to start
 to the console instead of the desktop. The Lite version already does. Run this as your normal user, without `sudo`:
 
@@ -262,6 +297,7 @@ python3 ~/PiSideMirror/config_site/server.py
 ```
 
 Then open `http://<your-pi's-address>:8080`. Running `hostname -I` on the Pi shows its address.
+You can also [add it to your phone's home screen](#the-app).
 
 - **Layout page:** drag modules with a mouse or finger. Drop one on another of the same size to swap them, or above or below others in its column to shift them. Overlaps are outlined in red.
 - **Settings pages:** a form for the main settings and each module, with switches, number boxes and lists you can reorder.

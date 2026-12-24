@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1d3a5c"/>
+            <stop offset="1" stop-color="#0b0d10"/>
+        </linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d8ecff"/>
+            <stop offset="1" stop-color="#4fa3ff"/>
+        </linearGradient>
+        <clipPath id="inside"><path d="M176 416 V160 A80 80 0 0 1 336 160 V416 Z"/></clipPath>
+    </defs>
+    <rect id="tile" width="512" height="512" rx="112" fill="url(#back)"/>
+    <!-- Feet -->
+    <g stroke="#e8ebef" stroke-width="24" stroke-linecap="round">
+        <line x1="172" y1="416" x2="146" y2="460"/>
+        <line x1="340" y1="416" x2="366" y2="460"/>
+    </g>
+    <!-- Frame and glass -->
+    <path d="M154 424 V160 A102 102 0 0 1 358 160 V424 A14 14 0 0 1 344 438 H168 A14 14 0 0 1 154 424 Z" fill="#e8ebef"/>
+    <path d="M176 416 V160 A80 80 0 0 1 336 160 V416 Z" fill="url(#glass)"/>
+    <!-- Reflections -->
+    <g clip-path="url(#inside)" stroke="#ffffff" stroke-linecap="round">
+        <line x1="204" y1="248" x2="288" y2="146" stroke-width="26" stroke-opacity="0.9"/>
+        <line x1="226" y1="290" x2="304" y2="196" stroke-width="13" stroke-opacity="0.75"/>
+    </g>
+</svg>
