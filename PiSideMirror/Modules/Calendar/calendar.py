@@ -18,8 +18,18 @@ from .caldav_logic import CalDavSource, CalendarError, ICLOUD_URL
 # "daysAhead" and "maxEvents" limit the list. Set "server" to use another
 # CalDAV provider instead of iCloud.
 CONFIG_PATH = Path(__file__).parent / "config.json"
-DEFAULT_DAYS_AHEAD = 14
-DEFAULT_MAX_EVENTS = 6
+DEFAULT_SETTINGS = {
+    "name": "Calendar",
+    "position": {"row": 1, "column": 0},
+    "size": {"rows": 1, "columns": 1},
+    "visible": True,
+    "alts": ["CalendarWide"],
+    "selectedAlt": None,
+    "icloud": {"username": "", "appPassword": ""},
+    "calendars": [],
+    "daysAhead": 14,
+    "maxEvents": 6,
+}
 DEFAULT_COLORS = ["#4fa3ff", "#f87171", "#34d399", "#fbbf24", "#a78bfa", "#f472b6"]
 
 REFRESH_MS = 15 * 60 * 1000
@@ -222,7 +232,7 @@ class Calendar(QModule):
             except (TypeError, ValueError):
                 return default
 
-        return source, number("daysAhead", DEFAULT_DAYS_AHEAD), number("maxEvents", DEFAULT_MAX_EVENTS)
+        return source, number("daysAhead", DEFAULT_SETTINGS["daysAhead"]), number("maxEvents", DEFAULT_SETTINGS["maxEvents"])
 
     def _applySizes(self):
         # Scale against the module's design size (a 480x340 grid cell)

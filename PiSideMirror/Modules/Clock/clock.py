@@ -1,8 +1,19 @@
+import json
+from pathlib import Path
+
 from CoreWidgets import *
 from QModuleCore import QModule
 from PySide6.QtCore import QTimer, QDateTime
 
-USE_24_HOUR = False
+# "use24Hour" in this module's config.json switches between 1:05 PM and 13:05
+CONFIG_PATH = Path(__file__).parent / "config.json"
+DEFAULT_SETTINGS = {
+    "name": "Clock",
+    "position": {"row": 0, "column": 0},
+    "size": {"rows": 1, "columns": 1},
+    "visible": True,
+    "use24Hour": False,
+}
 
 FONT_FAMILY = "'Helvetica Neue', 'Segoe UI', 'DejaVu Sans', sans-serif"
 TIME_COLOR = "#ffffff"
@@ -15,6 +26,7 @@ class Clock(QModule):
 
         self.gridSize = (1, 1)
         self.setBackgroundColor('black')
+        self.use24Hour = self._loadSettings()
 
         self.timeLabel = QLabel(self)
         self.timeLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -38,6 +50,14 @@ class Clock(QModule):
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self._tick)
         self.timer.start(250)
+
+    @staticmethod
+    def _loadSettings() -> bool:
+        try:
+            data = json.loads(CONFIG_PATH.read_text())
+        except (OSError, ValueError):
+            data = {}
+        return bool(data.get("use24Hour", DEFAULT_SETTINGS["use24Hour"]))
 
     def _applyFontSizes(self):
         # Everything scales with the module width so it fits any screen size
@@ -66,12 +86,12 @@ class Clock(QModule):
         time = now.time()
 
         hour = time.hour()
-        if not USE_24_HOUR:
+        if not self.use24Hour:
             hour = hour % 12 or 12
-        hours = f"{hour:02d}" if USE_24_HOUR else str(hour)
+        hours = f"{hour:02d}" if self.use24Hour else str(hour)
 
         secondsPx = int(self._timePx * 0.32)
-        meridiem = "" if USE_24_HOUR else f"&nbsp;{'AM' if time.hour() < 12 else 'PM'}"
+        meridiem = "" if self.use24Hour else f"&nbsp;{'AM' if time.hour() < 12 else 'PM'}"
 
         self.timeLabel.setText(
             f"{hours}:{time.minute():02d}"

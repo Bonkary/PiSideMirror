@@ -13,8 +13,14 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkRe
 # Set "location" (a city name) and "units" ("imperial" or "metric") in this
 # module's config.json.
 CONFIG_PATH = Path(__file__).parent / "config.json"
-DEFAULT_LOCATION = "New York"
-DEFAULT_UNITS = "imperial"
+DEFAULT_SETTINGS = {
+    "name": "Weather",
+    "position": {"row": 0, "column": 1},
+    "size": {"rows": 1, "columns": 1},
+    "visible": True,
+    "location": "New York",
+    "units": "imperial",
+}
 
 REFRESH_MS = 15 * 60 * 1000
 RETRY_MS = 60 * 1000
@@ -214,8 +220,8 @@ class Weather(QModule):
             data = json.loads(CONFIG_PATH.read_text())
         except (OSError, ValueError):
             data = {}
-        location = str(data.get("location") or DEFAULT_LOCATION)
-        units = str(data.get("units") or DEFAULT_UNITS).lower()
+        location = str(data.get("location") or DEFAULT_SETTINGS["location"])
+        units = str(data.get("units") or DEFAULT_SETTINGS["units"]).lower()
         return location, "metric" if units == "metric" else "imperial"
 
     def _buildUi(self):

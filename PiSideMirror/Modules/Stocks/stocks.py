@@ -13,8 +13,14 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkRe
 # either a ticker ("AAPL") or {"symbol": "^GSPC", "name": "S&P 500"} to show a
 # friendlier name. "rowsPerPage" sets how many show at once; extra rows page.
 CONFIG_PATH = Path(__file__).parent / "config.json"
-DEFAULT_SYMBOLS = ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA"]
-DEFAULT_ROWS_PER_PAGE = 5
+DEFAULT_SETTINGS = {
+    "name": "Stocks",
+    "position": {"row": 2, "column": 0},
+    "size": {"rows": 1, "columns": 2},
+    "visible": True,
+    "symbols": ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA"],
+    "rowsPerPage": 5,
+}
 
 REFRESH_MS = 5 * 60 * 1000
 PAGE_MS = 10 * 1000
@@ -221,7 +227,7 @@ class Stocks(QModule):
             data = {}
 
         entries = []
-        for item in data.get("symbols") or DEFAULT_SYMBOLS:
+        for item in data.get("symbols") or DEFAULT_SETTINGS["symbols"]:
             if isinstance(item, dict) and item.get("symbol"):
                 symbol = str(item["symbol"]).upper()
                 entries.append((symbol, str(item.get("name") or symbol)))
@@ -230,9 +236,9 @@ class Stocks(QModule):
                 entries.append((symbol, symbol))
 
         try:
-            rowsPerPage = max(1, int(data.get("rowsPerPage", DEFAULT_ROWS_PER_PAGE)))
+            rowsPerPage = max(1, int(data.get("rowsPerPage", DEFAULT_SETTINGS["rowsPerPage"])))
         except (TypeError, ValueError):
-            rowsPerPage = DEFAULT_ROWS_PER_PAGE
+            rowsPerPage = DEFAULT_SETTINGS["rowsPerPage"]
 
         return entries, rowsPerPage
 

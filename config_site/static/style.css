@@ -136,6 +136,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     margin-bottom: 18px;
 }
 
+.resetButton { margin-left: auto; }
+
 .tabs {
     display: inline-flex;
     border: 1px solid var(--border);

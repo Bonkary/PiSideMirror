@@ -19,6 +19,7 @@ placeholder back keeps the value already on disk.
 """
 
 import argparse
+import ast
 import base64
 import hmac
 import json
@@ -123,6 +124,33 @@ def keepLockedPaths(new_data: dict, old_data, locked_paths) -> dict:
     return {key: result[key] for key in order}
 
 
+def readDefaultSettings(module_dir: Path) -> dict | None:
+    """The DEFAULT_SETTINGS dict in a module's source files, or None if there isn't one.
+
+    It's read without running the module, since this site doesn't need PySide6 installed.
+    """
+    for sourcePath in sorted(module_dir.glob("*.py")):
+        try:
+            statements = ast.parse(sourcePath.read_text(encoding="utf-8")).body
+        except (OSError, ValueError, SyntaxError):
+            continue
+        for statement in statements:
+            if isinstance(statement, ast.Assign):
+                targets = statement.targets
+            elif isinstance(statement, ast.AnnAssign) and statement.value is not None:
+                targets = [statement.target]
+            else:
+                continue
+            if not any(isinstance(target, ast.Name) and target.id == "DEFAULT_SETTINGS" for target in targets):
+                continue
+            try:
+                defaults = ast.literal_eval(statement.value)
+            except (ValueError, TypeError):
+                return None  # built with variables or function calls
+            return defaults if isinstance(defaults, dict) else None
+    return None
+
+
 class ConfigStore:
     def __init__(self, mirror_dir: Path):
         self.mirrorDir = mirror_dir.resolve()
@@ -168,6 +196,29 @@ class ConfigStore:
         tempPath = config_path.with_name("config.json.tmp")
         tempPath.write_text(json.dumps(finalData, indent=4, ensure_ascii=False) + "\n")
         os.replace(tempPath, config_path)
+
+    def canReset(self, config_name: str) -> bool:
+        return config_name in self.moduleNames() and readDefaultSettings(self.modulesDir / config_name) is not None
+
+    def resetModule(self, module_name: str):
+        """Puts a module and its alts back to their DEFAULT_SETTINGS, keeping its spot and whether it's shown."""
+        moduleDir = self.modulesDir / module_name
+        configPath = moduleDir / "config.json"
+        newData = {"name": module_name, "position": {"row": 0, "column": 0}, "visible": True,
+                   **readDefaultSettings(moduleDir)}
+        try:
+            oldData = self.read(configPath)
+        except ValueError:
+            oldData = {}  # resetting is also a way out of a broken file
+        if isinstance(oldData, dict):
+            newData.update({key: oldData[key] for key in ("position", "visible") if key in oldData})
+
+        # Changes made while an alt is in use are saved in the alt's own config.json
+        for altDir in sorted((moduleDir / "alts").glob("*/")):
+            altDefaults = readDefaultSettings(altDir)
+            if altDefaults is not None:
+                self.write(altDir / "config.json", altDefaults)
+        self.write(configPath, newData)
 
     def summary(self) -> dict:
         modules = []
@@ -269,9 +320,11 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError as error:
                 # Hand back the raw text so it can be fixed in the JSON editor
                 self._sendJson(HTTPStatus.OK, {"name": configName, "data": None,
-                                               "raw": configPath.read_text(), "error": str(error)})
+                                               "raw": configPath.read_text(), "error": str(error),
+                                               "canReset": self.store.canReset(configName)})
                 return
-            self._sendJson(HTTPStatus.OK, {"name": configName, "data": hideSecrets(data)})
+            self._sendJson(HTTPStatus.OK, {"name": configName, "data": hideSecrets(data),
+                                           "canReset": self.store.canReset(configName)})
             return
 
         if route.startswith("/api/"):
@@ -339,12 +392,26 @@ class Handler(SimpleHTTPRequestHandler):
             return
         self._sendJson(HTTPStatus.OK, self.store.summary())
 
+    def _resetModule(self, module_name: str):
+        if not self.store.canReset(module_name):
+            self._sendJson(HTTPStatus.NOT_FOUND, {"error": f"{module_name} has no default settings"})
+            return
+        try:
+            self.store.resetModule(module_name)
+        except OSError as error:
+            self._sendJson(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"Could not reset: {error}"})
+            return
+        self._sendJson(HTTPStatus.OK, {"reset": True})
+
     def do_POST(self):
         if not self._requireAuth():
             return
         route = urlparse(self.path).path
         if route == "/api/positions":
             self._movePositions()
+            return
+        if route.startswith("/api/reset/"):
+            self._resetModule(unquote(route.removeprefix("/api/reset/")))
             return
         if route != "/api/restart":
             self._sendJson(HTTPStatus.NOT_FOUND, {"error": "Unknown endpoint"})

@@ -16,6 +16,7 @@ export async function openEditor(view_name) {
     try {
         const payload = await api(`/api/config/${encodeURIComponent(view_name)}`);
         if (state.view !== view_name) return;
+        state.canReset = Boolean(payload.canReset);
         if (payload.data === null) {
             // The file on disk isn't valid JSON: open the text editor so it can be fixed
             state.data = null;
@@ -67,23 +68,28 @@ function renderEditor() {
         el("button", { id: "saveButton", class: "button primary", onclick: save }, "Save"),
     ]);
 
+    const resetButton = state.canReset
+        ? el("button", { class: "button small resetButton", onclick: resetToDefaults }, "Reset to defaults")
+        : null;
+
     const moveHint = isMain ? null : el("p", { class: "hint layoutHint" }, [
         "To move this module, drag it on the ",
         el("a", { href: "#/layout", text: "Layout page" }),
         ".",
     ]);
 
-    contentArea.replaceChildren(
+    // Unlike el(), replaceChildren shows null as text, so leave out empty parts
+    contentArea.replaceChildren(...[
         el("h2", { text: title }),
         el("p", { class: "subtitle", text: filePath }),
         moveHint,
-        el("div", { class: "toolbar" }, [el("div", { class: "tabs" }, [formTab, jsonTab])]),
+        el("div", { class: "toolbar" }, [el("div", { class: "tabs" }, [formTab, jsonTab]), resetButton]),
         state.loadError
             ? el("div", { class: "banner error", text: `The file on disk isn't valid JSON, so only the JSON editor is available until it's fixed. ${state.loadError}` })
             : el("div", { class: "banner", text: liveNote }),
         body,
         saveBar,
-    );
+    ].filter(Boolean));
     updateSaveBar();
 }
 
@@ -150,6 +156,19 @@ async function save() {
     } catch (error) {
         showToast(error.message, "error");
         updateSaveBar();
+    }
+}
+
+async function resetToDefaults() {
+    const moduleName = state.view;
+    if (!confirm(`Reset ${moduleName} to its default settings?\n\nThis erases everything you've set for it, including any login. It keeps its spot on the mirror and stays shown or hidden.`)) return;
+    try {
+        await api(`/api/reset/${encodeURIComponent(moduleName)}`, { method: "POST" });
+        showToast(LIVE_MODULES.has(moduleName) ? `${moduleName} was reset` : `${moduleName} was reset. Restart the mirror to see the changes.`, "ok");
+        await refreshSummary();
+        if (state.view === moduleName) await openEditor(moduleName);
+    } catch (error) {
+        showToast(error.message, "error");
     }
 }
 

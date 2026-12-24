@@ -12,8 +12,11 @@ class ConfigOptions:
     Modules: str = "modules"
     Settings: str = "settings"
     Defaults: ClassVar[dict] = {
-        SettingNames.Resolution: "1080x1920",
-        SettingNames.Portrait: False
+        Settings: {
+            SettingNames.Resolution: "1920x1080",
+            SettingNames.Portrait: True
+        },
+        Modules: []
     }
 
 @dataclass
@@ -28,6 +31,7 @@ class Files:
     Config = Dirs.Base / "config.json"
     AppLog = Dirs.Logs / "mirror.log"
     
+Dirs.Logs.mkdir(exist_ok=True)  # not in the repo, so a fresh copy lacks it
 Files.Config.touch(exist_ok=True)
 Files.AppLog.touch(exist_ok=True)
 Dirs.Modules.touch(exist_ok=True)

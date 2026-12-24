@@ -1,0 +1,14 @@
+{
+    "settings": {
+        "screenResolution": "1920x1080",
+        "portrait": true
+    },
+    "modules": [
+        "Weather",
+        "Clock",
+        "News",
+        "Calendar",
+        "Compliments"
+    ]
+}
+

@@ -17,9 +17,20 @@ from PySide6.QtWidgets import QGraphicsOpacityEffect
 # "secondsPerCompliment" sets the pace and "shuffle" picks them in random order.
 # The config is re-read on every rotation, so edits show up without a restart.
 CONFIG_PATH = Path(__file__).parent / "config.json"
-DEFAULT_COMPLIMENTS = ["You look great today!"]
-DEFAULT_SECONDS_PER_COMPLIMENT = 30
-DEFAULT_SHUFFLE = True
+DEFAULT_SETTINGS = {
+    "name": "Compliments",
+    "position": {"row": 3, "column": 0},
+    "size": {"rows": 1, "columns": 2},
+    "visible": True,
+    "secondsPerCompliment": 30,
+    "shuffle": True,
+    "compliments": {
+        "anytime": ["You look great today!", "You're doing amazing.", "You make this place better."],
+        "morning": ["Good morning, sunshine!", "Today is going to be a good day."],
+        "afternoon": ["Keep it up, you're crushing it.", "Looking sharp!"],
+        "evening": ["You did great today.", "Time to relax, you earned it."],
+    },
+}
 
 FADE_MS = 800
 
@@ -88,23 +99,23 @@ class Compliments(QModule):
         except (OSError, ValueError):
             data = {}
 
-        compliments = data.get("compliments", DEFAULT_COMPLIMENTS)
+        compliments = data.get("compliments", DEFAULT_SETTINGS["compliments"])
         if isinstance(compliments, dict):
             pool = _cleanList(compliments.get("anytime"))
             pool += _cleanList(compliments.get(_timeOfDay(datetime.now().hour)))
         else:
             pool = _cleanList(compliments)
 
-        self.shuffle = bool(data.get("shuffle", DEFAULT_SHUFFLE))
+        self.shuffle = bool(data.get("shuffle", DEFAULT_SETTINGS["shuffle"]))
         if pool != self.pool:
             # The list changed (edit or new time of day): start a fresh cycle
             self.pool = pool
             self.queue = []
 
         try:
-            return max(1, int(data.get("secondsPerCompliment", DEFAULT_SECONDS_PER_COMPLIMENT)))
+            return max(1, int(data.get("secondsPerCompliment", DEFAULT_SETTINGS["secondsPerCompliment"])))
         except (TypeError, ValueError):
-            return DEFAULT_SECONDS_PER_COMPLIMENT
+            return DEFAULT_SETTINGS["secondsPerCompliment"]
 
     def _nextCompliment(self) -> str:
         if not self.pool:

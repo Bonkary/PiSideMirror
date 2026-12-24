@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from constants import Dirs
+from ModuleSettings import defaultSettings, writeJson
 from ModuleUtils import LoggingUtils
 
 # Settings that belong to the module's spot on the mirror, not to whichever version fills it
@@ -27,10 +28,6 @@ def _readJson(json_path: Path) -> dict | None:
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
-
-
-def _writeJson(json_path: Path, data: dict):
-    json_path.write_text(json.dumps(data, indent=4, ensure_ascii=False) + "\n")
 
 
 def _settingsOnly(module_data: dict) -> dict:
@@ -87,7 +84,7 @@ def resolveAlt(module_name: str, module_data: dict) -> tuple[dict, type | None]:
             else:
                 ownSettings[key] = value
         if appliedSettings is not None:
-            _writeJson(appliedPath, appliedSettings)
+            writeJson(appliedPath, appliedSettings)
     else:
         ownSettings = _settingsOnly(module_data)
 
@@ -96,9 +93,13 @@ def resolveAlt(module_name: str, module_data: dict) -> tuple[dict, type | None]:
     slot = {key: module_data[key] for key in SLOT_KEYS if key in module_data and key != "appliedAlt"}
 
     if altClass is not None:
-        altSettings = _settingsOnly(_readJson(_altDir(module_name, selectedAlt) / "config.json") or {})
+        altPath = _altDir(module_name, selectedAlt) / "config.json"
+        altDefaults = defaultSettings(altClass)
+        if altDefaults and not altPath.exists():
+            writeJson(altPath, altDefaults)
+        altSettings = _settingsOnly(_readJson(altPath) or {})
         # Keep a copy of the module's own settings so switching back restores them
-        _writeJson(basePath, ownSettings)
+        writeJson(basePath, ownSettings)
         newData = {**ownSettings, **altSettings, **slot, "appliedAlt": selectedAlt}
     else:
         newData = {**ownSettings, **slot}
@@ -108,5 +109,5 @@ def resolveAlt(module_name: str, module_data: dict) -> tuple[dict, type | None]:
 
     newData = _inOrder(newData, module_data)
     if newData != module_data:
-        _writeJson(configPath, newData)
+        writeJson(configPath, newData)
     return newData, altClass

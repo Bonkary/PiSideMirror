@@ -38,6 +38,9 @@ See the comments at the top of `services/pisidemirror-config.service`.
   lists you can add to, reorder and remove from). New settings in a module's
   `config.json` show up automatically.
 - **JSON editor**: for anything the form can't do, such as adding a new setting.
+- **Reset to defaults**: puts a module back to the `DEFAULT_SETTINGS` in its code, along
+  with its alternate versions. It keeps `position` and `visible`. Modules without
+  `DEFAULT_SETTINGS` don't get the button.
 - Each save keeps the previous file as `config.json.bak` next to it.
 - Settings whose names contain `password`, `secret`, `token` or `apikey` are never
   sent to the browser. Leave them blank to keep the saved value.

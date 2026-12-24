@@ -32,6 +32,7 @@ export const LOCKED_LABELS = {
 export const FIELD_LABELS = {
     "settings.portrait": "Orientation",
     "selectedAlt": "Version",
+    "use24Hour": "24-hour time",
 };
 
 // Modules that pick up config changes without restarting the mirror

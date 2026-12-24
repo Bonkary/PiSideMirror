@@ -34,9 +34,15 @@ OUTLETS = {
     "TechCrunch": "https://techcrunch.com/feed/",
     "Hacker News": "https://hnrss.org/frontpage",
 }
-DEFAULT_OUTLETS = ["BBC", "NPR", "The Guardian"]
-DEFAULT_MAX_STORIES = 12
-DEFAULT_SECONDS_PER_PAGE = 15
+DEFAULT_SETTINGS = {
+    "name": "News",
+    "position": {"row": 1, "column": 1},
+    "size": {"rows": 1, "columns": 1},
+    "visible": True,
+    "outlets": ["BBC", "NPR", "The Guardian"],
+    "maxStories": 12,
+    "secondsPerPage": 15,
+}
 
 REFRESH_MS = 10 * 60 * 1000
 REDRAW_MS = 60 * 1000
@@ -212,7 +218,7 @@ class News(QModule):
 
         knownByLowerName = {name.lower(): name for name in OUTLETS}
         outlets = []
-        for item in data.get("outlets") or DEFAULT_OUTLETS:
+        for item in data.get("outlets") or DEFAULT_SETTINGS["outlets"]:
             if isinstance(item, str) and item.strip().lower() in knownByLowerName:
                 name = knownByLowerName[item.strip().lower()]
                 outlets.append({"name": name, "url": OUTLETS[name]})
@@ -228,8 +234,8 @@ class News(QModule):
             except (TypeError, ValueError):
                 return default
 
-        return (outlets, number("maxStories", DEFAULT_MAX_STORIES),
-                number("secondsPerPage", DEFAULT_SECONDS_PER_PAGE))
+        return (outlets, number("maxStories", DEFAULT_SETTINGS["maxStories"]),
+                number("secondsPerPage", DEFAULT_SETTINGS["secondsPerPage"]))
 
     def _applySizes(self):
         # Scale against the module's design size (a 480x340 grid cell)

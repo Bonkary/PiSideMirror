@@ -1,0 +1,9 @@
+{
+    "name": "CalendarWide",
+    "size": {
+        "rows": 1,
+        "columns": 2
+    },
+    "daysAhead": 31,
+    "maxEvents": 8
+}

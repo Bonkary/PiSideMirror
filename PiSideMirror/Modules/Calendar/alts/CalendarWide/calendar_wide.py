@@ -13,6 +13,14 @@ from ...calendar import Calendar, DIM_COLOR, FONT_FAMILY, MUTED_COLOR, TEXT_COLO
 # config.json before this module starts, so it reads its settings, including the iCloud
 # login, from there like Calendar does.
 
+# Only what differs from Calendar's
+DEFAULT_SETTINGS = {
+    "name": "CalendarWide",
+    "size": {"rows": 1, "columns": 2},
+    "daysAhead": 31,
+    "maxEvents": 8,
+}
+
 DIVIDER_COLOR = "#232a33"
 LEFT_SHARE = 0.42  # how much of the width the month grid gets
 

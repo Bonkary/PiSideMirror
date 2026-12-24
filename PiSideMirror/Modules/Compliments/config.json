@@ -1,0 +1,35 @@
+{
+    "name": "Compliments",
+    "position": {
+        "row": 3,
+        "column": 0
+    },
+    "size": {
+        "rows": 1,
+        "columns": 2
+    },
+    "visible": true,
+    "secondsPerCompliment": 30,
+    "shuffle": true,
+    "compliments": {
+        "anytime": [
+            "You look great today!",
+            "You're doing amazing.",
+            "You make this place better."
+        ],
+        "morning": [
+            "Good morning, sunshine!",
+            "Today is going to be a good day.",
+            "Rise and shine, you've got this."
+        ],
+        "afternoon": [
+            "Keep it up, you're crushing it.",
+            "Looking sharp!"
+        ],
+        "evening": [
+            "You did great today.",
+            "Time to relax, you earned it.",
+            "Sleep well, superstar."
+        ]
+    }
+}

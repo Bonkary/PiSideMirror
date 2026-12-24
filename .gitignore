@@ -1,8 +1,8 @@
 .vscode/
 __pycache__/
-*.json
+
 Logs/
 *.json.bak
 *.json.tmp
 
-README_ai.md
+*_ai.md

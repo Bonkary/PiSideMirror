@@ -24,6 +24,8 @@ PYTHON="/venv/mirror/bin/python"
 # Runs inside the labwc session (labwc starts this script with --inner)
 if [ "$1" = "--inner" ]; then
     CONFIG="$(dirname "$MAIN")/config.json"
+    # Creates config.json on the first start, so the orientation below can be read from it
+    (cd "$(dirname "$MAIN")" && "$PYTHON" -c "import config")
     if "$PYTHON" -c "import json,sys; sys.exit(0 if json.load(open('$CONFIG'))['settings']['portrait'] else 1)" 2>/dev/null; then
         # The output may not be ready the instant the session starts
         for _ in 1 2 3 4 5 6 7 8 9 10; do

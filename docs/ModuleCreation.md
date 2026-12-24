@@ -23,7 +23,7 @@ PySideMirror
     └── ModuleName
         ├── __init__.py         # This is the most important bit.
         ├── module.py           # You can name this whatever, really.
-        └── config.json         # This will contain your configuration for your module.
+        └── config.json         # Your module's settings. Created from DEFAULT_SETTINGS if it's missing.
 ```
 ----------------------
 ### Log Files
@@ -41,6 +41,14 @@ It will create a seperate log for just your Module without you needing to specif
 from QModuleCore import QModule
 from ModUtils import LoggingUtils
 
+DEFAULT_SETTINGS = {
+    "name": "Calendar",
+    "position": {"row": 0, "column": 0},
+    "size": {"rows": 1, "columns": 2},
+    "visible": True,
+    "daysAhead": 14,            # Your own settings go here too
+}
+
 class Calendar(QModule):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -55,6 +63,16 @@ class Calendar(QModule):
         # addEvent Logic Here
         LoggingUtils.addToLog("Added event {eventName} to Calendar!")
 ```
+
+##### DEFAULT_SETTINGS
+Put this in the same file as your class, but outside of it. PiSideMirror uses it to:
+- create `config.json` if your module doesn't have one
+- add settings that a newer version of your module has but the user's `config.json` doesn't
+- reset your module from the config site
+
+Only use plain values (text, numbers, `True`/`False`/`None`, lists and dicts). The config site reads it without running your code, so variables and function calls won't work. Never put real logins in it.
+
+Without it, your module gets a basic `config.json`, starts hidden, and can't be reset.
 
 ##### __init\__.py
 ```
@@ -99,7 +117,7 @@ You can create Alt Modules as well. An `Alt Module` is just a different form of 
 
 All you need to do is have your `Alt Module` inherit your main `Module`. This way you keep all the same functionality, just use overrides or something for the differences. 
 
-The config file must also only have the differences. You can see `CalendarWide` and how it only has a few variables compared to the main `Module`. The App will replace the matching contents of the main `Modules` json file with the contents of the chosen `Alt Module` json file. The App handles a backup of the original file so the user can switch back. Maybe this doesn't make sense, but it is what it is.
+Give your `Alt Module` its own `DEFAULT_SETTINGS` with only the differences. The config file must also only have the differences. You can see `CalendarWide` and how it only has a few variables compared to the main `Module`. The App will replace the matching contents of the main `Modules` json file with the contents of the chosen `Alt Module` json file. The App handles a backup of the original file so the user can switch back. Maybe this doesn't make sense, but it is what it is.
 ```
 Modules
 └── Calendar

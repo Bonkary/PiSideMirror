@@ -8,4 +8,5 @@ export const state = {
     mode: "form",      // "form" or "json"
     jsonText: "",
     loadError: null,
+    canReset: false,   // whether the open module has default settings to go back to
 };

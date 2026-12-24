@@ -5,10 +5,10 @@ import config as cfg
 import Modules
 from constants import *
 import os
-import json
 from exceptions import *
 from ModuleUtils import LoggingUtils, ScreenUtils
 from ModuleAlts import resolveAlt
+from ModuleSettings import loadModuleSettings
 from WifiSetupOverlay import WifiSetupOverlay
 
 POPULATED_COORDS: list[tuple[int,int]] = []
@@ -46,8 +46,7 @@ def moduleSpan(module_data: dict, module_widget: QModule, start_row: int, start_
 class PiSideMirror(CoreWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        # Modules placed on the grid, by name. Modules without a config aren't
-        # placed, so they're left out (showing a parentless widget opens a new window).
+        # Modules placed on the grid, by name
         self.moduleWidgets: dict[str, QModule] = {}
         # Each module's own visibility ("visible" in config.json, or setModuleVisible)
         self.moduleVisible: dict[str, bool] = {}
@@ -74,19 +73,16 @@ class PiSideMirror(CoreWidget):
         moduleNames = [module for module in dir(Modules) if not "_" in str(module)]
         for moduleName in moduleNames:
             moduleDataPath = Dirs.Modules / moduleName / "config.json"
-            moduleDataPath.touch(exist_ok=True)
-            
-            data = moduleDataPath.read_text()
             moduleClass = getattr(Modules, moduleName, None)
 
-            if data:
-                data: dict = json.loads(data)
-                if data.get('alts') or data.get('appliedAlt'):
-                    # Switches to the selected alt (or back to the module itself) and
-                    # saves the resulting config; see ModuleAlts.py
-                    data, altClass = resolveAlt(moduleName, data)
-                    if altClass is not None:
-                        moduleClass = altClass
+            # Creates config.json from the module's DEFAULT_SETTINGS if there isn't one
+            data = loadModuleSettings(moduleName, moduleClass, moduleDataPath)
+            if data.get('alts') or data.get('appliedAlt'):
+                # Switches to the selected alt (or back to the module itself) and
+                # saves the resulting config; see ModuleAlts.py
+                data, altClass = resolveAlt(moduleName, data)
+                if altClass is not None:
+                    moduleClass = altClass
 
             if moduleClass is None:
                 Files.AppLog.write_text(f"\nUnable to find Module {moduleName}. Skipping.")
@@ -94,23 +90,15 @@ class PiSideMirror(CoreWidget):
                 continue
             module: QModule = moduleClass()
 
-            if data:
-                row = data["position"]['row']
-                column = data["position"]['column']
-                # "size" in config.json sets how many grid cells the module covers
-                rowSpan, columnSpan = moduleSpan(data, module, row, column)
-                mainLayout.addWidget(module, row, column, rowSpan, columnSpan)
-                module.setVisible(data["visible"])
-                self.moduleWidgets[moduleName] = module
-                self.moduleVisible[moduleName] = bool(data["visible"])
-                
-            else:
-                data = {
-                    "position": [],
-                    "visible": False
-                }
-                Files.Config.write_text(json.dumps(data))
-                
+            row = data["position"]['row']
+            column = data["position"]['column']
+            # "size" in config.json sets how many grid cells the module covers
+            rowSpan, columnSpan = moduleSpan(data, module, row, column)
+            mainLayout.addWidget(module, row, column, rowSpan, columnSpan)
+            module.setVisible(data["visible"])
+            self.moduleWidgets[moduleName] = module
+            self.moduleVisible[moduleName] = bool(data["visible"])
+
             Files.AppLog.write_text(f"\nImported {moduleName} successfully.")
             LoggingUtils.addToLog("Imported successfully", module=moduleName)
             

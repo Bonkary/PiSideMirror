@@ -1,0 +1,23 @@
+{
+    "name": "Stocks",
+    "position": {
+        "row": 2,
+        "column": 0
+    },
+    "size": {
+        "rows": 1,
+        "columns": 2
+    },
+    "visible": true,
+    "symbols": [
+        {
+            "symbol": "^GSPC",
+            "name": "S&P 500"
+        },
+        "AAPL",
+        "MSFT",
+        "NVDA",
+        "TSLA"
+    ],
+    "rowsPerPage": 5
+}
