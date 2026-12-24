@@ -38,7 +38,7 @@ class Portal:
         self.port = port
         self.networks = networks
         self.errorMessage = error_message
-        self.choices = queue.Queue()  # {"ssid", "password", "hidden"} from the form
+        self.choices = queue.Queue()  # {"ssid", "password", "hidden", "security"} from the form
         self.lastVisit = time.monotonic()
         self.server = ThreadingHTTPServer((address, port), self.makeHandler())
         self.server.daemon_threads = True
@@ -96,7 +96,8 @@ class Portal:
             isSecure = needsPassword(found["security"])
         if isSecure and not isValidPassword(password):
             return None, "WiFi passwords are 8 to 63 characters long."
-        return {"ssid": ssid, "password": password if isSecure else "", "hidden": isHidden}, ""
+        return {"ssid": ssid, "password": password if isSecure else "", "hidden": isHidden,
+                "security": "" if isHidden else found["security"]}, ""
 
     def makeHandler(self):
         portal = self

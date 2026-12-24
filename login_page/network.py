@@ -131,14 +131,25 @@ def friendlyError(nmcli_message: str) -> str:
     lowered = nmcli_message.lower()
     if "secrets were required" in lowered or "802-11-wireless-security.psk" in lowered:
         return "the password looks wrong"
-    if "no network with ssid" in lowered:
+    if "no network with ssid" in lowered or "network could not be found" in lowered:
         return "the network couldn't be found. Is it in range?"
     if "timeout" in lowered or "took too long" in lowered:
         return "the network didn't answer in time"
     return nmcli_message.removeprefix("Error: ")
 
 
-def connectWifi(interface: str, ssid: str, password: str, is_hidden: bool) -> str | None:
+def securitySettings(password: str, security: str) -> list[str]:
+    """The nmcli settings for a network's security, from what the scan said about it (may be "" if unknown)."""
+    if not password:
+        return []
+    kinds = security.upper().split()
+    if "WEP" in kinds:
+        return ["wifi-sec.key-mgmt", "none", "wifi-sec.wep-key0", password]
+    isOnlyWpa3 = "WPA3" in kinds and "WPA2" not in kinds and "WPA1" not in kinds
+    return ["wifi-sec.key-mgmt", "sae" if isOnlyWpa3 else "wpa-psk", "wifi-sec.psk", password]
+
+
+def connectWifi(interface: str, ssid: str, password: str, is_hidden: bool, security: str = "") -> str | None:
     """Join a WiFi network and save it so the Pi rejoins it after reboots. Returns None, or what went wrong."""
     uuidsBefore = connectionUuids()
     try:
@@ -146,13 +157,22 @@ def connectWifi(interface: str, ssid: str, password: str, is_hidden: bool) -> st
         runNmcli(["device", "wifi", "list", "ifname", interface, "--rescan", "yes"])
     except NetworkError:
         pass
-    args = ["--wait", "45", "device", "wifi", "connect", ssid, "ifname", interface]
-    if password:
-        args += ["password", password]
-    if is_hidden:
-        args += ["hidden", "yes"]
     try:
-        runNmcli(args, timeout_seconds=60)
+        # Not "device wifi connect": it guesses the security type from the last scan, and right after the
+        # hotspot that can be incomplete ("802-11-wireless-security.key-mgmt: property is missing")
+        runNmcli([
+            "connection", "add", "type", "wifi", "ifname", interface, "con-name", ssid, "ssid", ssid,
+            # Off until it works, so NetworkManager doesn't start joining it by itself first
+            "connection.autoconnect", "no",
+            "802-11-wireless.hidden", "yes" if is_hidden else "no",
+            *securitySettings(password, security),
+        ])
+        newUuids = connectionUuids() - uuidsBefore
+        if len(newUuids) != 1:
+            raise NetworkError("couldn't save the network. Try again")
+        newUuid = newUuids.pop()
+        runNmcli(["--wait", "45", "connection", "up", "uuid", newUuid], timeout_seconds=60)
+        runNmcli(["connection", "modify", "uuid", newUuid, "connection.autoconnect", "yes"])
         return None
     except NetworkError as error:
         # Don't leave a profile with the wrong password behind: NetworkManager would keep retrying it

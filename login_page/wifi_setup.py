@@ -165,7 +165,8 @@ class WifiSetup:
             choice = outcome
             self.screen.show(message="Connecting to {}…".format(choice["ssid"]))
             log("Connecting to {!r}".format(choice["ssid"]))
-            problem = network.connectWifi(self.interface, choice["ssid"], choice["password"], choice["hidden"])
+            problem = network.connectWifi(self.interface, choice["ssid"], choice["password"], choice["hidden"],
+                                          choice["security"])
             if problem is None and self.isOnline():
                 self.screen.show(message="Connected to {}".format(choice["ssid"]))
                 time.sleep(4)
