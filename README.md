@@ -53,23 +53,11 @@ If you already have the project, run `bash install.sh` in its folder instead. To
 | `--no-wifi` | The WiFi setup screen |
 
 The first start creates every config file with default settings, with the screen in portrait.
-For landscape, change `portrait` in [the main settings](#main-settings) and restart the mirror.
+For landscape, change **Orientation** under Main settings on the [config website](#config-website) and restart the mirror.
+If the picture is upside down, turn on **Flip upside down** in the same place and restart the mirror.
 
 To run the mirror by hand, stop the service with `sudo systemctl stop PiSideMirror`, then start
 `~/PiSideMirror/run.sh` from the Pi's own console, not over SSH. Press `Ctrl+Q` to quit.
-
-If the picture is upside down in portrait mode, set `MIRROR_TRANSFORM` (the default is `270`):
-
-```
-MIRROR_TRANSFORM=90 ~/PiSideMirror/run.sh
-```
-
-To make that permanent, run `sudo systemctl edit PiSideMirror`, add these lines, and restart the mirror:
-
-```
-[Service]
-Environment=MIRROR_TRANSFORM=90
-```
 
 ## Updating
 
@@ -82,7 +70,7 @@ It keeps your settings, and does nothing if you're already up to date. If an upd
 fails partway, run it again.
 
 It replaces the files in `/etc/systemd/system/`, so make changes to the services with
-`sudo systemctl edit`, as shown above.
+`sudo systemctl edit`, like [the website's password](#config-website).
 
 ## Modules
 
@@ -215,7 +203,7 @@ Scan it with a phone on the same network to open the [config website](#config-we
 
 | Setting | Default | What it does |
 |---|---|---|
-| `port` | `8080` | The port the website uses |
+| `port` | `8080` | The port the website uses. Only change it if you moved the website. It isn't on the website's form, so edit it in `config.json` |
 
 Anyone who can see the code and is on your network can open the website, so consider setting a password for it.
 
@@ -231,14 +219,16 @@ The mirror reads its settings when it starts, so restart it after changing a fil
 {
     "settings": {
         "screenResolution": "1920x1080",
-        "portrait": true
+        "portrait": true,
+        "flipped": false
     },
     "modules": []
 }
 ```
 
 - `screenResolution` is only the window's starting size. The mirror then fills the screen, whatever its resolution. The project is designed around 1080p in portrait, and text is smaller in landscape because the rows are shorter.
-- `portrait` rotates the display.
+- `portrait` rotates the display. It's **Orientation** on the config website.
+- `flipped` turns the picture 180°, in portrait or landscape. It's **Flip upside down** on the config website.
 - `modules` has to be there, but nothing uses it. The mirror loads every folder in `Modules/`.
 
 ### Every module
@@ -284,7 +274,7 @@ It protects your settings in a few ways:
 
 - Settings named like a password, secret, token or API key are never sent to the browser.
 - Each save keeps the previous version as `config.json.bak`.
-- Screen resolution, orientation, and a module's name, size and list of versions can't be changed here.
+- Screen resolution and a module's name, size and list of versions can't be changed here.
 
 | Option | Default | What it does |
 |---|---|---|

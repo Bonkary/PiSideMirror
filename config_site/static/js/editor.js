@@ -48,7 +48,7 @@ function renderEditor() {
         liveNote += " Name, size and alts are set by the module's developer, so edits to them here are ignored.";
     }
     if (isMain && state.mode === "json") {
-        liveNote += " Screen resolution and portrait/landscape can't be changed here, so edits to them are ignored.";
+        liveNote += " Screen resolution can't be changed here, so edits to it are ignored.";
     }
 
     const formTab = el("button", {

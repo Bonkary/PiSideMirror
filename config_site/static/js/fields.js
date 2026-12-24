@@ -2,7 +2,7 @@
 
 import { el } from "./dom.js";
 import { rerenderForm } from "./editor.js";
-import { FIELD_LABELS, HIDDEN_PATHS, KNOWN_CHOICES, SECRET_KEY_PATTERN, SECRET_PLACEHOLDER } from "./settings.js";
+import { FIELD_LABELS, HIDDEN_MODULE_PATHS, HIDDEN_PATHS, KNOWN_CHOICES, ON_OFF_CHOICES, SECRET_KEY_PATTERN, SECRET_PLACEHOLDER } from "./settings.js";
 import { isAltPicker, renderAltPicker } from "./altPicker.js";
 import { isLocked, renderLocked } from "./lockedFields.js";
 import { state } from "./state.js";
@@ -36,8 +36,8 @@ function renderObjectFields(target_object, path_prefix) {
 
 function isHidden(field_path) {
     if (field_path === null) return false;
-    const paths = state.view === "main" ? HIDDEN_PATHS.main : HIDDEN_PATHS.module;
-    return paths.includes(field_path);
+    if (state.view === "main") return HIDDEN_PATHS.main.includes(field_path);
+    return HIDDEN_PATHS.module.includes(field_path) || (HIDDEN_MODULE_PATHS[state.view] || []).includes(field_path);
 }
 
 function renderField(key_name, value, on_change, field_path) {
@@ -59,10 +59,21 @@ function renderField(key_name, value, on_change, field_path) {
 function renderValue(value, key_name, on_change, input_id, field_path = null) {
     const kind = kindOf(value);
 
-    if (isLocked(field_path)) return renderLocked(value, field_path);
+    if (isLocked(field_path)) return renderLocked(value);
     if (isAltPicker(field_path)) return renderAltPicker(value, on_change, input_id);
     if (kind === "object") return renderObjectFields(value, field_path);
     if (kind === "array") return renderList(value, key_name);
+
+    if (kind === "boolean" && ON_OFF_CHOICES[field_path]) {
+        const { on, off } = ON_OFF_CHOICES[field_path];
+        const select = el("select", { id: input_id }, [
+            el("option", { value: "on", text: on }),
+            el("option", { value: "off", text: off }),
+        ]);
+        select.value = value ? "on" : "off";
+        select.addEventListener("change", () => on_change(select.value === "on"));
+        return select;
+    }
 
     if (kind === "boolean") {
         const box = el("input", { type: "checkbox", id: input_id });

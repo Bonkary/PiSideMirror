@@ -6,6 +6,7 @@ from pathlib import Path
 class SettingNames:
     Resolution: str = "screenResolution"
     Portrait: str = "portrait"
+    Flipped: str = "flipped"  # turned 180 degrees; run.sh reads it
 
 @dataclass
 class ConfigOptions:
@@ -14,7 +15,8 @@ class ConfigOptions:
     Defaults: ClassVar[dict] = {
         Settings: {
             SettingNames.Resolution: "1920x1080",
-            SettingNames.Portrait: True
+            SettingNames.Portrait: True,
+            SettingNames.Flipped: False
         },
         Modules: []
     }

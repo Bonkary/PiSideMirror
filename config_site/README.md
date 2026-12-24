@@ -33,7 +33,7 @@ See the comments at the top of `services/pisidemirror-config.service`.
   modules are moved (their pages don't show `position` or `size`).
 - Some settings are shown but can't be changed, even through the JSON editor:
   a module's `name`, `size` and `alts` (set by its developer), and the screen resolution
-  and portrait/landscape setting in the main config.
+  in the main config.
 - **Form editor**: every setting gets a fitting control (switches, number boxes,
   lists you can add to, reorder and remove from). New settings in a module's
   `config.json` show up automatically.

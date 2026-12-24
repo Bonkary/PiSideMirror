@@ -15,7 +15,7 @@ export const KNOWN_CHOICES = {
 
 // Settings shown read-only, by path. The server ignores changes to them too.
 export const LOCKED_PATHS = {
-    main: ["settings.screenResolution", "settings.portrait"],
+    main: ["settings.screenResolution"],
     module: ["name", "size", "alts", "appliedAlt"],
 };
 
@@ -27,14 +27,20 @@ export const HIDDEN_PATHS = {
     module: ["position", "size", "alts", "appliedAlt"],
 };
 
-// Friendlier text for some locked values
-export const LOCKED_LABELS = {
-    "settings.portrait": (value) => (value ? "Portrait" : "Landscape"),
+// The same, for settings of one module only
+export const HIDDEN_MODULE_PATHS = {
+    SettingsQR: ["port"],
+};
+
+// On/off settings that read better as a choice between two names, by path
+export const ON_OFF_CHOICES = {
+    "settings.portrait": { on: "Portrait", off: "Landscape" },
 };
 
 // Field labels that read better than the key name
 export const FIELD_LABELS = {
     "settings.portrait": "Orientation",
+    "settings.flipped": "Flip upside down",
     "selectedAlt": "Version",
     "use24Hour": "24-hour time",
     "sign": "Zodiac sign",

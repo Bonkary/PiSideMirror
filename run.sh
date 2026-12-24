@@ -3,12 +3,32 @@
 # display can be rotated. Run from the Pi's console (not over SSH), as a user
 # in the video, input and render groups. Needs: labwc, wlr-randr.
 #
-# MIRROR_TRANSFORM: wlr-randr transform used when "portrait" is true
-# (default 90; use 270 if the picture comes out upside down).
+# "portrait" and "flipped" in config.json set the rotation. MIRROR_TRANSFORM replaces the
+# wlr-randr transform used for portrait (default 270); "flipped" still turns it around.
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 
 MAIN="$SCRIPT_DIR/PiSideMirror/main.py"
+
+# The wlr-randr transform that's 180 degrees from the given one
+turnAround() {
+    case "$1" in
+        normal) echo 180 ;;
+        90) echo 270 ;;
+        180) echo normal ;;
+        270) echo 90 ;;
+        flipped) echo flipped-180 ;;
+        flipped-90) echo flipped-270 ;;
+        flipped-180) echo flipped ;;
+        flipped-270) echo flipped-90 ;;
+        *) echo "$1" ;;
+    esac
+}
+
+# Succeeds if a setting in the main config.json is on
+isOn() {
+    "$PYTHON" -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))['settings'][sys.argv[2]] else 1)" "$CONFIG" "$1" 2>/dev/null
+}
 
 PYTHON="python3"
 for candidate in "$SCRIPT_DIR/venv/bin/python" "$SCRIPT_DIR/../venv/bin/python"; do
@@ -22,14 +42,17 @@ if [ "$1" = "--inner" ]; then
     CONFIG="$(dirname "$MAIN")/config.json"
     # Creates config.json on the first start, so the orientation below can be read from it
     (cd "$(dirname "$MAIN")" && "$PYTHON" -c "import config")
-    if "$PYTHON" -c "import json,sys; sys.exit(0 if json.load(open('$CONFIG'))['settings']['portrait'] else 1)" 2>/dev/null; then
+    TRANSFORM=normal
+    isOn portrait && TRANSFORM="${MIRROR_TRANSFORM:-270}"
+    isOn flipped && TRANSFORM="$(turnAround "$TRANSFORM")"
+    if [ "$TRANSFORM" != normal ]; then
         # The output may not be ready the instant the session starts
         for _ in 1 2 3 4 5 6 7 8 9 10; do
             OUTPUT="$(wlr-randr 2>/dev/null | awk 'NR==1 {print $1}')"
             [ -n "$OUTPUT" ] && break
             sleep 0.5
         done
-        [ -n "$OUTPUT" ] && wlr-randr --output "$OUTPUT" --transform "${MIRROR_TRANSFORM:-270}"
+        [ -n "$OUTPUT" ] && wlr-randr --output "$OUTPUT" --transform "$TRANSFORM"
     fi
 
     QT_QPA_PLATFORM=wayland "$PYTHON" "$MAIN"

@@ -10,8 +10,8 @@ Set CONFIG_SITE_PASSWORD (or pass --password) to require a login. The user
 name can be anything; only the password is checked.
 
 Some settings are shown but never changed by the site: a module's "name" and
-"size" (set by the module's developer) and the screen resolution and
-portrait/landscape setting in the main config.
+"size" (set by the module's developer) and the screen resolution in the main
+config.
 
 Secret values (keys containing "password", "secret", "token" or "apikey") are
 never sent to the browser. They show as SECRET_PLACEHOLDER, and saving that
@@ -45,7 +45,7 @@ MAX_BODY_BYTES = 1024 * 1024
 
 # Settings the site shows but never changes; saves always keep what's on disk.
 # Each entry is a path of keys into the config.
-LOCKED_MAIN_PATHS = (("settings", "screenResolution"), ("settings", "portrait"))
+LOCKED_MAIN_PATHS = (("settings", "screenResolution"),)
 # name, size and alts are set by the module's developer; appliedAlt is the mirror's own record
 LOCKED_MODULE_PATHS = (("name",), ("size",), ("alts",), ("appliedAlt",))
 
