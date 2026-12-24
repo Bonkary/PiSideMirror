@@ -79,7 +79,7 @@ class Countdown(QModule):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.label.setStyleSheet(f"color: white; font-size: {max(12, self.width() // 16)}px;")
+        self.label.setStyleSheet(f"color: white; font-size: {max(1, min(self.width() // 16, self.height() // 6))}px;")
 ```
 
 Restart the mirror and it appears.
@@ -102,7 +102,7 @@ Restart the mirror and it appears.
 
 - **Don't block.** Everything shares one thread, so slow work freezes the whole mirror. Use `QTimer` for repeating work and `QNetworkAccessManager` for requests (see Weather), or a thread that reports back with a signal (see Calendar).
 - **Catch your errors.** If your module fails to import or crashes in `__init__`, the mirror skips it and prints the error (see below for where).
-- **Scale with your size.** Set font sizes in `resizeEvent` so it fits any screen.
+- **Scale with your size.** Set sizes in `resizeEvent` from both `self.width()` and `self.height()`. A 1 × 1 spot is about 490 × 405 pixels on a 1080p screen in portrait, but 871 × 228 in landscape. Your module is always made to fit its spot, so anything too big is cut off.
 - **Settings are read at startup** unless you re-read the file yourself, like Compliments does.
 - **Extra packages** go in the mirror's environment: `/venv/mirror/bin/pip install <package>`. Add them to `requirements.txt` too.
 - **To debug, use `print(..., flush=True)`** and run `journalctl -u PiSideMirror -f`. `LoggingUtils` doesn't write log files at the moment.

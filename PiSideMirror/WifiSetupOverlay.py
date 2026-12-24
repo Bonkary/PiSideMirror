@@ -8,6 +8,7 @@ shows just that.
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import QBoxLayout
 from CoreWidgets import *
 
 try:
@@ -71,13 +72,13 @@ class SetupStep(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(24)
         layout.addWidget(self.heading)
         layout.addWidget(self.qrCode, 0, Qt.AlignmentFlag.AlignHCenter)
         layout.addWidget(self.details)
 
     def applySizes(self, qr_side: int, heading_px: int, detail_px: int) -> None:
         self.qrCode.setFixedSize(qr_side, qr_side)
+        self.layout().setSpacing(int(qr_side * 0.06))
         self.heading.setStyleSheet(
             f"color: #ffffff; font-family: {FONT_FAMILY}; font-weight: 300; font-size: {heading_px}px;")
         self.details.setStyleSheet(
@@ -96,10 +97,9 @@ class WifiSetupOverlay(CoreWidget):
         self.joinStep = SetupStep(self)
         self.pageStep = SetupStep(self)
         self.steps = QWidget(self)
-        isPortrait = self.parentWidget() is not None and self.parentWidget().height() > self.parentWidget().width()
-        stepsLayout = QVBoxLayout(self.steps) if isPortrait else QHBoxLayout(self.steps)
+        # applySizes stacks the steps in portrait
+        stepsLayout = QHBoxLayout(self.steps)
         stepsLayout.setContentsMargins(0, 0, 0, 0)
-        stepsLayout.setSpacing(120)
         stepsLayout.addWidget(self.joinStep)
         stepsLayout.addWidget(self.pageStep)
 
@@ -109,7 +109,6 @@ class WifiSetupOverlay(CoreWidget):
         self.message.setTextFormat(Qt.TextFormat.PlainText)  # network names are typed by strangers; never render them as HTML
 
         layout = CoreVBoxLayout()
-        layout.setSpacing(60)
         layout.addStretch(1)
         layout.addWidget(self.title)
         layout.addWidget(self.steps, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -119,7 +118,12 @@ class WifiSetupOverlay(CoreWidget):
         self.hide()
 
     def applySizes(self) -> None:
-        shortSide = max(min(self.width(), self.height()), 400)
+        shortSide = max(min(self.width(), self.height()), 40)
+        isPortrait = self.height() > self.width()
+        self.layout().setSpacing(int(shortSide * 0.055))
+        self.steps.layout().setDirection(
+            QBoxLayout.Direction.TopToBottom if isPortrait else QBoxLayout.Direction.LeftToRight)
+        self.steps.layout().setSpacing(int(shortSide * 0.11))
         self.title.setStyleSheet(
             f"color: #ffffff; font-family: {FONT_FAMILY}; font-weight: 200; font-size: {int(shortSide * 0.06)}px;")
         self.message.setStyleSheet(

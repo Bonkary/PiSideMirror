@@ -122,7 +122,8 @@ class StockRow(QWidget):
         self.applySizes(400, 60)
 
     def applySizes(self, width: int, height: int):
-        px = int(height * 0.4)
+        # The width limit keeps text inside its column when the rows are tall
+        px = max(1, int(min(height * 0.4, width * 0.026)))
         gap = int(width * 0.03)
 
         self.layout().setSpacing(gap)
@@ -133,7 +134,7 @@ class StockRow(QWidget):
 
         self.nameLabel.setStyleSheet(
             f"color: {TEXT_COLOR}; font-family: {FONT_FAMILY}; font-weight: 600; "
-            f"font-size: {px}px; letter-spacing: 1px; background: transparent;")
+            f"font-size: {px}px; letter-spacing: {max(1, round(px * 0.04))}px; background: transparent;")
         self.priceLabel.setStyleSheet(
             f"color: {TEXT_COLOR}; font-family: {FONT_FAMILY}; font-weight: 300; "
             f"font-size: {px}px; background: transparent;")
@@ -244,8 +245,8 @@ class Stocks(QModule):
 
     def _applySizes(self):
         # Rows share the module height; text scales with the row height
-        width = max(self.width(), 400)
-        rowHeight = max(self.height(), 200) / (self.rowsPerPage + 1.6)
+        width = max(self.width(), 40)
+        rowHeight = max(self.height(), 20) / (self.rowsPerPage + 1.6)
         margin = int(width * 0.05)
 
         self.layout().setContentsMargins(margin, 0, margin, 0)
@@ -254,7 +255,7 @@ class Stocks(QModule):
         headerPx = int(rowHeight * 0.28)
         self.titleLabel.setStyleSheet(
             f"color: {MUTED_COLOR}; font-family: {FONT_FAMILY}; font-weight: 400; "
-            f"font-size: {headerPx}px; letter-spacing: 4px; background: transparent; "
+            f"font-size: {headerPx}px; letter-spacing: {max(1, round(headerPx * 0.24))}px; background: transparent; "
             f"padding-bottom: {int(rowHeight * 0.2)}px;")
         self.updatedLabel.setStyleSheet(
             f"color: {MUTED_COLOR}; font-family: {FONT_FAMILY}; font-weight: 300; "

@@ -10,8 +10,8 @@
 #   --no-website   skip the config website
 #   --no-wifi      skip the WiFi setup screen (hotspot and QR codes when offline)
 #
-# Run it as the user the mirror should run as, not with sudo. It's safe to run again,
-# for example to update: it never changes your settings.
+# Run it as the user the mirror should run as, not with sudo. It's safe to run again: it
+# never changes your settings. To update later, use update.sh.
 set -euo pipefail
 
 REPO_URL="https://github.com/Bonkary/PiSideMirror.git"
@@ -189,6 +189,11 @@ main() {
     if $wantsWebsite; then installWebsite; fi
     if $wantsWifi; then installWifiSetup; fi
     startMirror
+
+    # update.sh compares this to the latest version
+    if [ -e "$PROJECT_DIR/.git" ]; then
+        git -C "$PROJECT_DIR" rev-parse HEAD > "$(git -C "$PROJECT_DIR" rev-parse --absolute-git-dir)/installed-version"
+    fi
 
     if $wantsWebsite; then
         echo

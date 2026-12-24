@@ -19,6 +19,7 @@ FONT_FAMILY = "'Helvetica Neue', 'Segoe UI', 'DejaVu Sans', sans-serif"
 TIME_COLOR = "#ffffff"
 SECONDS_COLOR = "#7a7a7a"
 DATE_COLOR = "#b0b0b0"
+CONTENT_HEIGHT = 0.42  # how tall the time and date are together, as a share of the width they need
 
 class Clock(QModule):
     def __init__(self, parent=None):
@@ -60,9 +61,9 @@ class Clock(QModule):
         return bool(data.get("use24Hour", DEFAULT_SETTINGS["use24Hour"]))
 
     def _applyFontSizes(self):
-        # Everything scales with the module width so it fits any screen size
-        base = max(self.width(), 200)
-        timePx = int(base * 0.26)
+        # Everything scales with the module, using its height when it's too short for its width
+        base = max(20, min(self.width(), self.height() / CONTENT_HEIGHT))
+        timePx = int(base * 0.25)
         datePx = int(base * 0.058)
 
         self._timePx = timePx
@@ -72,7 +73,7 @@ class Clock(QModule):
         )
         self.dateLabel.setStyleSheet(
             f"color: {DATE_COLOR}; font-family: {FONT_FAMILY}; "
-            f"font-weight: 300; font-size: {datePx}px; letter-spacing: 3px; "
+            f"font-weight: 300; font-size: {datePx}px; letter-spacing: {max(1, round(base * 0.006))}px; "
             f"background: transparent; padding-top: {int(datePx * 0.4)}px;"
         )
 

@@ -9,6 +9,7 @@ This is a personal project, and a good amount of it was "vibe coded".
 
 - [What it can do](#what-it-can-do)
 - [Installation](#installation)
+- [Updating](#updating)
 - [Modules](#modules)
 - [Configuration](#configuration)
 - [Config website](#config-website)
@@ -22,7 +23,8 @@ This is a personal project, and a good amount of it was "vibe coded".
 ## What it can do
 
 - **Show modules on a grid** 2 columns wide and 4 rows tall, in portrait or landscape. A module can cover several spots.
-- **Six built-in modules:** Clock, Weather, Calendar, News, Stocks and Compliments.
+- **Fit any screen:** the grid and everything on it scale to the display's real resolution.
+- **Seven built-in modules:** Clock, Weather, Calendar, News, Stocks, Compliments and Horoscope.
 - **Alternate versions of a module**, such as a double-width Calendar with a full month view.
 - **Change settings from a browser**, including dragging modules around the grid.
 - **Take commands from other programs** on the Pi, such as hiding or showing modules.
@@ -41,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/Bonkary/PiSideMirror/main/install.s
 
 This downloads the project to `~/PiSideMirror`, installs what it needs, and sets up the mirror,
 the [config website](#config-website) and the [WiFi setup screen](#wifi-setup-screen) to start at boot.
-Run it again to update. It doesn't change your settings.
+To get new versions later, see [Updating](#updating).
 
 If you already have the project, run `bash install.sh` in its folder instead. To leave parts out:
 
@@ -50,8 +52,8 @@ If you already have the project, run `bash install.sh` in its folder instead. To
 | `--no-website` | The config website |
 | `--no-wifi` | The WiFi setup screen |
 
-The first start creates every config file with default settings: a 1080p screen in portrait.
-For anything else, edit [the main settings](#main-settings) and restart the mirror.
+The first start creates every config file with default settings, with the screen in portrait.
+For landscape, change `portrait` in [the main settings](#main-settings) and restart the mirror.
 
 To run the mirror by hand, stop the service with `sudo systemctl stop PiSideMirror`, then start
 `~/PiSideMirror/run.sh` from the Pi's own console, not over SSH. Press `Ctrl+Q` to quit.
@@ -69,6 +71,19 @@ To make that permanent, run `sudo systemctl edit PiSideMirror`, add these lines,
 Environment=MIRROR_TRANSFORM=90
 ```
 
+## Updating
+
+```
+bash ~/PiSideMirror/update.sh
+```
+
+This downloads the latest version from GitHub, installs anything new it needs, and restarts the mirror.
+It keeps your settings, and does nothing if you're already up to date. If an update
+fails partway, run it again.
+
+It replaces the files in `/etc/systemd/system/`, so make changes to the services with
+`sudo systemctl edit`, as shown above.
+
 ## Modules
 
 Each module's settings are in `PiSideMirror/Modules/<Name>/config.json`. Every module also
@@ -82,6 +97,7 @@ needs the [settings all modules share](#every-module).
 | News | Rotating headlines | RSS and Atom feeds | 10 minutes | 1 × 1 |
 | Stocks | Prices, daily change and a chart of the day | Yahoo Finance | 5 minutes | 1 × 2 |
 | Compliments | Rotating messages | Your own list | Every message | 1 × 2 |
+| Horoscope | Today's reading for one zodiac sign | freehoroscopeapi.com | 30 minutes | 1 × 1 |
 
 Only Calendar needs an account. None of them need an API key.
 
@@ -175,6 +191,18 @@ Yahoo's price feed is unofficial, so it could stop working without notice.
 Morning is 5 AM to noon, afternoon is noon to 5 PM, and evening is 5 PM to 5 AM. This is
 the only module that picks up changes to its own settings without a restart.
 
+### Horoscope
+
+It starts hidden because the other modules fill the grid. On the config website, turn off **Visible**
+for the module it should replace (News has the same default spot), then turn it on for Horoscope.
+To use another spot, drag Horoscope there on the Layout page. Restart the mirror afterwards.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `sign` | `"Aries"` | The zodiac sign to show |
+
+The service decides when a new day starts, so the reading's date is shown with it.
+
 ## Configuration
 
 The mirror reads its settings when it starts, so restart it after changing a file.
@@ -193,7 +221,7 @@ The mirror reads its settings when it starts, so restart it after changing a fil
 }
 ```
 
-- `screenResolution` is the screen's normal landscape resolution, even in portrait mode. The project is designed around 1080p.
+- `screenResolution` is only the window's starting size. The mirror then fills the screen, whatever its resolution. The project is designed around 1080p in portrait, and text is smaller in landscape because the rows are shorter.
 - `portrait` rotates the display.
 - `modules` has to be there, but nothing uses it. The mirror loads every folder in `Modules/`.
 
@@ -429,7 +457,8 @@ journalctl -u PiSideMirror -f
 
 | Path | What it is |
 |---|---|
-| `install.sh` | Installs or updates everything |
+| `install.sh` | Installs everything |
+| `update.sh` | Updates to the latest version on GitHub |
 | `run.sh` | Launches the mirror on the Pi |
 | `PiSideMirror/` | The mirror app, started by `main.py` |
 | `PiSideMirror/Modules/` | The modules |

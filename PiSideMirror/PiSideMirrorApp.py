@@ -16,6 +16,9 @@ POPULATED_COORDS: list[tuple[int,int]] = []
 
 GRID_ROWS = 4
 GRID_COLUMNS = 2
+# Space between modules, as a share of the screen (100 pixels each way on a 1080x1920 screen)
+COLUMN_GAP = 100 / 1080
+ROW_GAP = 100 / 1920
 
 
 def _positiveInt(value, fallback: int) -> int:
@@ -54,40 +57,31 @@ class PiSideMirror(CoreWidget):
         # hideModules() hides everything without forgetting moduleVisible
         self.modulesHidden = False
     
-        # screenWidth, screenHeight = ScreenUtils.getScreenResolution()
-        
-        self.setFixedSize(*ScreenUtils.getScreenResolution())
-        
+        # Where each module sits: (row, column, rowSpan, columnSpan)
+        self.moduleSpots: dict[str, tuple[int, int, int, int]] = {}
+
+        # Only a starting size: going fullscreen resizes the window to the real screen
+        self.resize(*ScreenUtils.getScreenResolution())
+
         self.setBackgroundColor('black')
-        columnWidth, rowHeight = ScreenUtils.getTotalGridSize()
-        
-        mainLayout = CoreGridLayout()
-        mainLayout.setSpacing(100)
-        mainLayout.setColumnMinimumWidth(0, columnWidth)
-        mainLayout.setColumnMinimumWidth(1, columnWidth)
-        
-        mainLayout.setRowMinimumHeight(0, rowHeight)
-        mainLayout.setRowMinimumHeight(1, rowHeight)
-        mainLayout.setRowMinimumHeight(2, rowHeight)
-        mainLayout.setRowMinimumHeight(3, rowHeight)
-        
+
         # Only what the modules export; dir(Modules) would include folders that failed to import
         for moduleName in Modules.__all__:
             if "_" in moduleName:
                 continue
             try:
-                self.loadModule(moduleName, mainLayout)
+                self.loadModule(moduleName)
             except json.JSONDecodeError as error:
                 print(f"Skipped {moduleName}, its config.json has a typo: {error}", flush=True)
             except Exception:
                 print(f"Skipped {moduleName}, it couldn't be loaded:\n{traceback.format_exc()}", flush=True)
 
-        self.setLayout(mainLayout)
+        self.placeModules()
 
         # Covers the modules while login_page/wifi_setup.py is getting the mirror online
         self.wifiSetup = WifiSetupOverlay(self)
 
-    def loadModule(self, module_name: str, grid_layout: CoreGridLayout) -> None:
+    def loadModule(self, module_name: str) -> None:
         """Creates one module and puts it on the grid. Raises if its code or config.json is broken."""
         moduleClass = getattr(Modules, module_name)
 
@@ -108,13 +102,31 @@ class PiSideMirror(CoreWidget):
         module: QModule = moduleClass()
         # "size" in config.json sets how many grid cells the module covers
         rowSpan, columnSpan = moduleSpan(data, module, row, column)
-        grid_layout.addWidget(module, row, column, rowSpan, columnSpan)
+        module.setParent(self)
+        self.moduleSpots[module_name] = (row, column, rowSpan, columnSpan)
         module.setVisible(isVisible)
         self.moduleWidgets[module_name] = module
         self.moduleVisible[module_name] = isVisible
 
         Files.AppLog.write_text(f"\nImported {module_name} successfully.")
         LoggingUtils.addToLog("Imported successfully", module=module_name)
+
+    def placeModules(self) -> None:
+        """Splits the screen into equal spots and fits every module to the ones it covers."""
+        columnGap = self.width() * COLUMN_GAP
+        rowGap = self.height() * ROW_GAP
+        columnWidth = (self.width() - columnGap * (GRID_COLUMNS - 1)) / GRID_COLUMNS
+        rowHeight = (self.height() - rowGap * (GRID_ROWS - 1)) / GRID_ROWS
+
+        for moduleName, (row, column, rowSpan, columnSpan) in self.moduleSpots.items():
+            module = self.moduleWidgets[moduleName]
+            module.setMinimumSize(0, 0)  # or a module could refuse to fit its spot
+            module.setGeometry(
+                round(column * (columnWidth + columnGap)),
+                round(row * (rowHeight + rowGap)),
+                round(columnSpan * columnWidth + (columnSpan - 1) * columnGap),
+                round(rowSpan * rowHeight + (rowSpan - 1) * rowGap),
+            )
 
     # ----- Commands from CommandServer.py (temporary; config.json is untouched) -----
 
@@ -153,6 +165,7 @@ class PiSideMirror(CoreWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.placeModules()
         self.wifiSetup.setGeometry(self.rect())
 
     def status(self) -> dict:

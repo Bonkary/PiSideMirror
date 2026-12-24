@@ -239,7 +239,7 @@ class News(QModule):
 
     def _applySizes(self):
         # Scale against the module's design size (a 480x340 grid cell)
-        self.unit = max(0.5, min(self.width() / 480, self.height() / 340))
+        self.unit = max(0.05, min(self.width() / 480, self.height() / 340))
         u = self.unit
         margin = int(28 * u)
         self.layoutMain.setContentsMargins(margin, int(16 * u), margin, int(12 * u))
@@ -247,7 +247,7 @@ class News(QModule):
 
         self.titleLabel.setStyleSheet(
             f"color: {MUTED_COLOR}; font-family: {FONT_FAMILY}; font-weight: 400; "
-            f"font-size: {int(15 * u)}px; letter-spacing: 4px; background: transparent; "
+            f"font-size: {int(15 * u)}px; letter-spacing: {max(1, round(4 * u))}px; background: transparent; "
             f"padding-bottom: {int(12 * u)}px;")
 
     def resizeEvent(self, event):
@@ -372,7 +372,7 @@ class News(QModule):
         )
         meta.setStyleSheet(
             f"font-family: {FONT_FAMILY}; font-size: {int(12 * u)}px; "
-            f"letter-spacing: 1px; background: transparent;")
+            f"letter-spacing: {max(1, round(1 * u))}px; background: transparent;")
 
         headline = HeadlineLabel(story["title"], widget)
         headline.setStyleSheet(

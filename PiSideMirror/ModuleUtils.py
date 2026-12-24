@@ -12,18 +12,6 @@ class ScreenUtils:
         height = int(res[1]) if not cfg.Settings.Portrait else int(res[0])
         return (width, height)
 
-    @staticmethod
-    def getTotalGridSize():
-        screenRes = cfg.Settings.Resolution
-
-        width = int(cfg.Settings.Resolution.split('x')[0]) if cfg.Settings.Portrait else int(cfg.Settings.Resolution.split('x')[1])
-        width = width // 2
-
-        height = int(cfg.Settings.Resolution.split('x')[1]) if cfg.Settings.Portrait else int(cfg.Settings.Resolution.split('x')[0])
-        height = height // 4
-
-        return width, height
-
 class LoggingUtils:
     @staticmethod
     def addToLog(log_message: str, module: _ModuleName | None = None) -> None:

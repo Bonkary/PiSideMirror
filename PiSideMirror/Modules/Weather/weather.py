@@ -25,6 +25,7 @@ DEFAULT_SETTINGS = {
 REFRESH_MS = 15 * 60 * 1000
 RETRY_MS = 60 * 1000
 FORECAST_DAYS = 5
+CONTENT_HEIGHT = 0.82  # how tall everything is together, as a share of the width it needs
 
 FONT_FAMILY = "'Helvetica Neue', 'Segoe UI', 'DejaVu Sans', sans-serif"
 TEXT_COLOR = "#ffffff"
@@ -285,14 +286,14 @@ class Weather(QModule):
         self.setLayout(layout)
 
     def _applySizes(self):
-        # Everything scales with the module width so it fits any screen size
-        base = max(self.width(), 300)
+        # Everything scales with the module, using its height when it's too short for its width
+        base = max(20, min(self.width(), self.height() / CONTENT_HEIGHT))
 
         def style(color, weight, px, extra=""):
             return (f"color: {color}; font-family: {FONT_FAMILY}; font-weight: {weight}; "
                     f"font-size: {int(px)}px; background: transparent; {extra}")
 
-        self.cityLabel.setStyleSheet(style(MUTED_COLOR, 400, base * 0.04, "letter-spacing: 4px;"))
+        self.cityLabel.setStyleSheet(style(MUTED_COLOR, 400, base * 0.04, f"letter-spacing: {max(1, round(base * 0.008))}px;"))
         self.tempLabel.setStyleSheet(style(TEXT_COLOR, 200, base * 0.2))
         self.conditionLabel.setStyleSheet(style(TEXT_COLOR, 300, base * 0.05))
         self.detailsLabel.setStyleSheet(
@@ -312,7 +313,7 @@ class Weather(QModule):
             self.layout().invalidate()
 
         for dayName, dayIcon, dayTemps in self.days:
-            dayName.setStyleSheet(style(MUTED_COLOR, 400, base * 0.032, "letter-spacing: 2px;"))
+            dayName.setStyleSheet(style(MUTED_COLOR, 400, base * 0.032, f"letter-spacing: {max(1, round(base * 0.004))}px;"))
             dayTemps.setStyleSheet(style(TEXT_COLOR, 300, base * 0.038))
             dayIcon.setFixedSize(int(base * 0.12), int(base * 0.12))
 

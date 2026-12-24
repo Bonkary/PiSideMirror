@@ -61,9 +61,9 @@ class MonthGrid(QWidget):
         radius = min(columnWidth, rowHeight) * 0.34
 
         letterFont = QFont("DejaVu Sans")
-        letterFont.setPixelSize(max(8, int(12 * u)))
+        letterFont.setPixelSize(max(1, int(12 * u)))
         numberFont = QFont("DejaVu Sans")
-        numberFont.setPixelSize(max(9, int(min(rowHeight * 0.36, 19 * u))))
+        numberFont.setPixelSize(max(1, int(min(rowHeight * 0.36, 19 * u))))
 
         painter.setFont(letterFont)
         painter.setPen(QColor(MUTED_COLOR))
@@ -145,7 +145,7 @@ class CalendarWide(Calendar):
 
     def _applySizes(self):
         # Scale against the height of a grid cell (340 tall in the design size)
-        self.unit = max(0.5, min(self.width() / 960, self.height() / 340))
+        self.unit = max(0.05, min(self.width() / 960, self.height() / 340))
         u = self.unit
         margin = int(28 * u)
         self.layoutMain.setContentsMargins(margin, int(16 * u), margin, int(12 * u))
@@ -158,7 +158,7 @@ class CalendarWide(Calendar):
 
         headingStyle = (
             f"color: {MUTED_COLOR}; font-family: {FONT_FAMILY}; font-weight: 400; "
-            f"font-size: {int(15 * u)}px; letter-spacing: 4px; background: transparent; "
+            f"font-size: {int(15 * u)}px; letter-spacing: {max(1, round(4 * u))}px; background: transparent; "
             f"padding-bottom: {int(8 * u)}px;")
         self.monthLabel.setStyleSheet(headingStyle)
         self.agendaTitle.setStyleSheet(headingStyle)

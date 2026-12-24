@@ -133,7 +133,7 @@ class Compliments(QModule):
 
     def _applySizes(self):
         # Scale against the module's design size (a 480x340 grid cell)
-        self.unit = max(0.5, min(self.width() / 480, self.height() / 340))
+        self.unit = max(0.05, min(self.width() / 480, self.height() / 340))
         u = self.unit
         margin = int(32 * u)
         self.layoutMain.setContentsMargins(margin, margin, margin, margin)

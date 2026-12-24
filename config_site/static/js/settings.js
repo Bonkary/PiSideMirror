@@ -7,6 +7,10 @@ export const SECRET_KEY_PATTERN = /password|secret|token|api_?key/i;
 // Fields that only make sense with a fixed set of values
 export const KNOWN_CHOICES = {
     units: ["imperial", "metric"],
+    sign: [
+        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+    ],
 };
 
 // Settings shown read-only, by path. The server ignores changes to them too.
@@ -33,6 +37,7 @@ export const FIELD_LABELS = {
     "settings.portrait": "Orientation",
     "selectedAlt": "Version",
     "use24Hour": "24-hour time",
+    "sign": "Zodiac sign",
 };
 
 // Modules that pick up config changes without restarting the mirror

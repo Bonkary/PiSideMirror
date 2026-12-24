@@ -104,9 +104,9 @@ class WeekStrip(QWidget):
         u = self.unit
         columnWidth = self.width() / 7
         letterFont = QFont("DejaVu Sans")
-        letterFont.setPixelSize(max(8, int(12 * u)))
+        letterFont.setPixelSize(max(1, int(12 * u)))
         numberFont = QFont("DejaVu Sans")
-        numberFont.setPixelSize(max(9, int(20 * u)))
+        numberFont.setPixelSize(max(1, int(20 * u)))
 
         for i in range(7):
             day = self.weekStart + timedelta(days=i)
@@ -236,7 +236,7 @@ class Calendar(QModule):
 
     def _applySizes(self):
         # Scale against the module's design size (a 480x340 grid cell)
-        self.unit = max(0.5, min(self.width() / 480, self.height() / 340))
+        self.unit = max(0.05, min(self.width() / 480, self.height() / 340))
         u = self.unit
         margin = int(28 * u)
         self.layoutMain.setContentsMargins(margin, int(16 * u), margin, int(12 * u))
@@ -244,7 +244,7 @@ class Calendar(QModule):
 
         self.monthLabel.setStyleSheet(
             f"color: {MUTED_COLOR}; font-family: {FONT_FAMILY}; font-weight: 400; "
-            f"font-size: {int(15 * u)}px; letter-spacing: 4px; background: transparent; "
+            f"font-size: {int(15 * u)}px; letter-spacing: {max(1, round(4 * u))}px; background: transparent; "
             f"padding-bottom: {int(8 * u)}px;")
         self.weekStrip.setUnit(u)
 
@@ -405,7 +405,7 @@ class Calendar(QModule):
         label = QLabel(text, self)
         label.setStyleSheet(
             f"color: {MUTED_COLOR}; font-family: {FONT_FAMILY}; font-weight: 500; "
-            f"font-size: {int(12 * u)}px; letter-spacing: 2px; background: transparent; "
+            f"font-size: {int(12 * u)}px; letter-spacing: {max(1, round(2 * u))}px; background: transparent; "
             f"padding-top: {int((10 if first else 14) * u)}px; padding-bottom: {int(2 * u)}px;")
         return label
 
