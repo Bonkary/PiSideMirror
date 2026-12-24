@@ -8,11 +8,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 
-if [ -f "$SCRIPT_DIR/main.py" ]; then
-    MAIN="$SCRIPT_DIR/main.py"
-else
-    MAIN="$SCRIPT_DIR/PiSideMirror/main.py"
-fi
+MAIN="$SCRIPT_DIR/PiSideMirror/main.py"
 
 PYTHON="python3"
 for candidate in "$SCRIPT_DIR/venv/bin/python" "$SCRIPT_DIR/../venv/bin/python"; do

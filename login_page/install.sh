@@ -21,10 +21,11 @@ install -Dm644 "$LOGIN_DIR/captive-portal.conf" /etc/NetworkManager/dnsmasq-shar
 
 sed -e "s|/home/pi/PiSideMirror/login_page|$LOGIN_DIR|g" \
     -e "s|/run/user/1000|/run/user/$MIRROR_UID|g" \
-    "$LOGIN_DIR/PiSideMirror-wifi-setup.service" > /etc/systemd/system/PiSideMirror-wifi-setup.service
+    "$LOGIN_DIR/../services/PiSideMirror-wifi-setup.service" > /etc/systemd/system/PiSideMirror-wifi-setup.service
 
 systemctl daemon-reload
-systemctl enable --now PiSideMirror-wifi-setup.service
+systemctl enable PiSideMirror-wifi-setup.service
+systemctl restart PiSideMirror-wifi-setup.service
 
 echo "Installed. Follow it with: journalctl -u PiSideMirror-wifi-setup -f"
 echo "The mirror needs segno to draw the QR codes: /venv/mirror/bin/pip install segno"

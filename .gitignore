@@ -6,3 +6,5 @@ Logs/
 *.json.tmp
 
 *_ai.md
+
+*.OLD

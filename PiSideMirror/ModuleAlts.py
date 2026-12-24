@@ -52,8 +52,8 @@ def loadAltClass(module_name: str, alt_name: str, alt_names: list) -> type | Non
     try:
         altPackage = importlib.import_module(f"Modules.{module_name}.alts.{alt_name}")
         return getattr(altPackage, alt_name)
-    except (ImportError, AttributeError) as error:
-        LoggingUtils.addToLog(f"Couldn't load alt '{alt_name}': {error}. Using the main module.", module=module_name)
+    except Exception as error:
+        print(f"{module_name}: couldn't load alt '{alt_name}' ({error!r}), using the main module", flush=True)
         return None
 
 

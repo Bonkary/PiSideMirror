@@ -1,10 +1,11 @@
 from CoreWidgets import *
 from QModuleCore import QModule
-import _utils as utils
 import config as cfg
 import Modules
 from constants import *
+import json
 import os
+import traceback
 from exceptions import *
 from ModuleUtils import LoggingUtils, ScreenUtils
 from ModuleAlts import resolveAlt
@@ -70,42 +71,50 @@ class PiSideMirror(CoreWidget):
         mainLayout.setRowMinimumHeight(2, rowHeight)
         mainLayout.setRowMinimumHeight(3, rowHeight)
         
-        moduleNames = [module for module in dir(Modules) if not "_" in str(module)]
-        for moduleName in moduleNames:
-            moduleDataPath = Dirs.Modules / moduleName / "config.json"
-            moduleClass = getattr(Modules, moduleName, None)
-
-            # Creates config.json from the module's DEFAULT_SETTINGS if there isn't one
-            data = loadModuleSettings(moduleName, moduleClass, moduleDataPath)
-            if data.get('alts') or data.get('appliedAlt'):
-                # Switches to the selected alt (or back to the module itself) and
-                # saves the resulting config; see ModuleAlts.py
-                data, altClass = resolveAlt(moduleName, data)
-                if altClass is not None:
-                    moduleClass = altClass
-
-            if moduleClass is None:
-                Files.AppLog.write_text(f"\nUnable to find Module {moduleName}. Skipping.")
-                LoggingUtils.addToLog(f"Unable to find this module. Check __init__.py", module=moduleNames)
+        # Only what the modules export; dir(Modules) would include folders that failed to import
+        for moduleName in Modules.__all__:
+            if "_" in moduleName:
                 continue
-            module: QModule = moduleClass()
+            try:
+                self.loadModule(moduleName, mainLayout)
+            except json.JSONDecodeError as error:
+                print(f"Skipped {moduleName}, its config.json has a typo: {error}", flush=True)
+            except Exception:
+                print(f"Skipped {moduleName}, it couldn't be loaded:\n{traceback.format_exc()}", flush=True)
 
-            row = data["position"]['row']
-            column = data["position"]['column']
-            # "size" in config.json sets how many grid cells the module covers
-            rowSpan, columnSpan = moduleSpan(data, module, row, column)
-            mainLayout.addWidget(module, row, column, rowSpan, columnSpan)
-            module.setVisible(data["visible"])
-            self.moduleWidgets[moduleName] = module
-            self.moduleVisible[moduleName] = bool(data["visible"])
-
-            Files.AppLog.write_text(f"\nImported {moduleName} successfully.")
-            LoggingUtils.addToLog("Imported successfully", module=moduleName)
-            
         self.setLayout(mainLayout)
 
         # Covers the modules while login_page/wifi_setup.py is getting the mirror online
         self.wifiSetup = WifiSetupOverlay(self)
+
+    def loadModule(self, module_name: str, grid_layout: CoreGridLayout) -> None:
+        """Creates one module and puts it on the grid. Raises if its code or config.json is broken."""
+        moduleClass = getattr(Modules, module_name)
+
+        # Creates config.json from the module's DEFAULT_SETTINGS if there isn't one
+        data = loadModuleSettings(module_name, moduleClass, Dirs.Modules / module_name / "config.json")
+        if data.get('alts') or data.get('appliedAlt'):
+            # Switches to the selected alt (or back to the module itself) and
+            # saves the resulting config; see ModuleAlts.py
+            data, altClass = resolveAlt(module_name, data)
+            if altClass is not None:
+                moduleClass = altClass
+
+        # Read these first, so a bad config fails before the module is on the grid
+        row = int(data["position"]["row"])
+        column = int(data["position"]["column"])
+        isVisible = bool(data["visible"])
+
+        module: QModule = moduleClass()
+        # "size" in config.json sets how many grid cells the module covers
+        rowSpan, columnSpan = moduleSpan(data, module, row, column)
+        grid_layout.addWidget(module, row, column, rowSpan, columnSpan)
+        module.setVisible(isVisible)
+        self.moduleWidgets[module_name] = module
+        self.moduleVisible[module_name] = isVisible
+
+        Files.AppLog.write_text(f"\nImported {module_name} successfully.")
+        LoggingUtils.addToLog("Imported successfully", module=module_name)
 
     # ----- Commands from CommandServer.py (temporary; config.json is untouched) -----
 
