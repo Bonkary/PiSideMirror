@@ -26,7 +26,8 @@ main() {
     local oldVersion newVersion
     oldVersion="$(git rev-parse HEAD)"
     git fetch || fail "Couldn't reach GitHub. Nothing was changed."
-    git merge --quiet --ff-only '@{upstream}' \
+    # Without fileMode=false, a chmod done by hand counts as an edit and blocks the update
+    git -c core.fileMode=false merge --quiet --ff-only '@{upstream}' \
         || fail "Git couldn't update the files, so nothing was changed. If you edited the code, 'git stash' sets your edits aside and 'git stash pop' brings them back."
     newVersion="$(git rev-parse HEAD)"
 

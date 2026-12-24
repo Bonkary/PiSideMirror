@@ -24,7 +24,7 @@ This is a personal project, and a good amount of it was "vibe coded".
 
 - **Show modules on a grid** 2 columns wide and 4 rows tall, in portrait or landscape. A module can cover several spots.
 - **Fit any screen:** the grid and everything on it scale to the display's real resolution.
-- **Seven built-in modules:** Clock, Weather, Calendar, News, Stocks, Compliments and Horoscope.
+- **Eight built-in modules:** Clock, Weather, Calendar, News, Stocks, Compliments, Horoscope and SettingsQR.
 - **Alternate versions of a module**, such as a double-width Calendar with a full month view.
 - **Change settings from a browser**, including dragging modules around the grid.
 - **Take commands from other programs** on the Pi, such as hiding or showing modules.
@@ -98,8 +98,16 @@ needs the [settings all modules share](#every-module).
 | Stocks | Prices, daily change and a chart of the day | Yahoo Finance | 5 minutes | 1 × 2 |
 | Compliments | Rotating messages | Your own list | Every message | 1 × 2 |
 | Horoscope | Today's reading for one zodiac sign | freehoroscopeapi.com | 30 minutes | 1 × 1 |
+| SettingsQR | A QR code that opens the config website | The Pi's network address | 30 seconds | 1 × 1 |
 
 Only Calendar needs an account. None of them need an API key.
+
+News and Horoscope start hidden because the other modules fill the grid. Their default spot is the
+same as SettingsQR's. To show one, open the config website, turn off **Visible** for the module it
+should replace, and turn it on for the new one. To use another spot, drag it there on the Layout page.
+Restart the mirror afterwards.
+
+If you update a mirror that's already set up, a new module is added hidden when something is already in its spot.
 
 ### Clock
 
@@ -139,7 +147,7 @@ the right. By default it looks 31 days ahead and lists up to 8 events.
 
 ### News
 
-Takes turns between outlets so one busy feed can't fill the screen.
+Takes turns between outlets so one busy feed can't fill the screen. It starts [hidden](#modules).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -193,15 +201,23 @@ the only module that picks up changes to its own settings without a restart.
 
 ### Horoscope
 
-It starts hidden because the other modules fill the grid. On the config website, turn off **Visible**
-for the module it should replace (News has the same default spot), then turn it on for Horoscope.
-To use another spot, drag Horoscope there on the Layout page. Restart the mirror afterwards.
+It starts [hidden](#modules).
 
 | Setting | Default | What it does |
 |---|---|---|
 | `sign` | `"Aries"` | The zodiac sign to show |
 
 The service decides when a new day starts, so the reading's date is shown with it.
+
+### SettingsQR
+
+Scan it with a phone on the same network to open the [config website](#config-website).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `port` | `8080` | The port the website uses |
+
+Anyone who can see the code and is on your network can open the website, so consider setting a password for it.
 
 ## Configuration
 

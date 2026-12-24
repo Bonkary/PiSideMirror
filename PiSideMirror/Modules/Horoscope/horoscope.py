@@ -61,7 +61,7 @@ class Horoscope(QModule):
 
         if self.sign not in SIGNS:
             self.signLabel.setText("HOROSCOPE")
-            self._setReading(f"\"{self.sign}\" isn't a zodiac sign. Choose one in the Horoscope settings.")
+            self._setReading(f"\"{self.sign}\" isn't a zodiac sign. Choose one in the app.")
             return
 
         self.symbolLabel.setText(SIGNS[self.sign])

@@ -38,7 +38,8 @@ DEFAULT_SETTINGS = {
     "name": "News",
     "position": {"row": 1, "column": 1},
     "size": {"rows": 1, "columns": 1},
-    "visible": True,
+    # SettingsQR has this spot by default
+    "visible": False,
     "outlets": ["BBC", "NPR", "The Guardian"],
     "maxStories": 12,
     "secondsPerPage": 15,
@@ -306,7 +307,7 @@ class News(QModule):
         self._clearStories()
 
         if not self.outlets:
-            self._addMessage("Choose news outlets\nin News/config.json")
+            self._addMessage("Choose news outlets\nin the app")
             return
 
         stories = self._allStories()

@@ -337,7 +337,7 @@ class Calendar(QModule):
         self._clearAgenda()
 
         if self.source is None:
-            self._addMessage(f"Add your iCloud login\nin {type(self).__name__}/config.json")
+            self._addMessage("Add your iCloud login\nin the app")
             return
         if self.events is None:
             self._addMessage(self.error or "Loading calendar…")

@@ -119,7 +119,7 @@ class Compliments(QModule):
 
     def _nextCompliment(self) -> str:
         if not self.pool:
-            return "Add compliments in\nCompliments/config.json"
+            return "Add compliments\nin the app"
 
         # Go through the whole list before repeating, and avoid showing the same one twice in a row
         if not self.queue:

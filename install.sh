@@ -69,7 +69,7 @@ findProject() {
     [ -f "$PROJECT_DIR/run.sh" ] || fail "$PROJECT_DIR has no run.sh, so it may be an old version."
     # The path goes into service files as it is
     [[ "$PROJECT_DIR" =~ ^[A-Za-z0-9_./-]+$ ]] || fail "Move the project to a folder without spaces or symbols in its path: $PROJECT_DIR"
-    chmod +x "$PROJECT_DIR/run.sh"
+    chmod +x "$PROJECT_DIR"/*.sh "$PROJECT_DIR"/login_page/*.sh
 }
 
 installPython() {
