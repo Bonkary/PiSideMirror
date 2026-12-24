@@ -31,7 +31,7 @@ if [ "$1" = "--inner" ]; then
             [ -n "$OUTPUT" ] && break
             sleep 0.5
         done
-        [ -n "$OUTPUT" ] && wlr-randr --output "$OUTPUT" --transform "${MIRROR_TRANSFORM:-90}"
+        [ -n "$OUTPUT" ] && wlr-randr --output "$OUTPUT" --transform "${MIRROR_TRANSFORM:-270}"
     fi
 
     QT_QPA_PLATFORM=wayland "$PYTHON" "$MAIN"

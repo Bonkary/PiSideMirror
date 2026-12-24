@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication
 from PiSideMirrorApp import PiSideMirror
+from CommandServer import CommandServer
 
 def main():
     app = QApplication([])
@@ -12,6 +13,11 @@ def main():
     app.setApplicationVersion("1.0.0")
     
     window = PiSideMirror()
+
+    # Lets other programs (tap sensor, config site, mirrorctl.py) send commands
+    commandServer = CommandServer(window)
+    commandServer.start()
+    app.aboutToQuit.connect(commandServer.stop)
 
     def handleSigint(*_):
         window.close()

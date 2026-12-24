@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror WiFi setup</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 32px 20px;
+    background: #000; color: #f2f2f2;
+    font-family: "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 420px; }
+  h1 { font-weight: 300; font-size: 28px; margin: 0 0 6px; }
+  .lead { color: #9a9a9a; margin: 0 0 28px; line-height: 1.4; }
+  label { display: block; font-size: 14px; color: #b0b0b0; margin: 18px 0 6px; }
+  select, input {
+    width: 100%; font-size: 17px; padding: 13px 12px;
+    color: #f2f2f2; background: #151515;
+    border: 1px solid #333; border-radius: 10px;
+  }
+  select:focus, input:focus { outline: none; border-color: #8a8a8a; }
+  .passwordRow { position: relative; }
+  .passwordRow input { padding-right: 64px; }
+  .show {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: #b0b0b0; font-size: 14px; padding: 8px;
+  }
+  button[type=submit] {
+    width: 100%; margin-top: 28px; padding: 15px; font-size: 17px;
+    color: #000; background: #f2f2f2; border: none; border-radius: 10px; font-weight: 600;
+  }
+  .error {
+    background: #3a1212; border: 1px solid #7a2a2a; color: #ffb4b4;
+    padding: 12px 14px; border-radius: 10px; margin: 0 0 8px; line-height: 1.4;
+  }
+  .hint { color: #7a7a7a; font-size: 13px; margin-top: 6px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect the mirror</h1>
+  <p class="lead">Pick the WiFi network the mirror should use. Your phone will drop off the mirror's hotspot while it connects; the mirror shows how it went.</p>
+  $error
+  <form method="post" action="/connect">
+    <label for="network">Network</label>
+    <select id="network" name="network" required>
+$options
+    </select>
+
+    <div id="otherRow" hidden>
+      <label for="otherSsid">Network name</label>
+      <input id="otherSsid" name="otherSsid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="hint">Leave the password empty if the network has none.</p>
+    </div>
+
+    <div id="passwordBlock">
+      <label for="password">Password</label>
+      <div class="passwordRow">
+        <input id="password" name="password" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="show" type="button" id="showPassword">Show</button>
+      </div>
+    </div>
+
+    <button type="submit">Connect</button>
+  </form>
+</main>
+<script>
+  const networkSelect = document.getElementById("network");
+  const otherRow = document.getElementById("otherRow");
+  const otherSsid = document.getElementById("otherSsid");
+  const passwordBlock = document.getElementById("passwordBlock");
+  const passwordInput = document.getElementById("password");
+  const showButton = document.getElementById("showPassword");
+
+  function updateFields() {
+    const option = networkSelect.selectedOptions[0];
+    const isOther = option && option.value === "$otherValue";
+    const isSecure = option && option.dataset.secure === "1";
+    otherRow.hidden = !isOther;
+    otherSsid.required = isOther;
+    passwordBlock.hidden = !isSecure;
+    // A hidden network may be open, so its password is optional
+    passwordInput.required = isSecure && !isOther;
+    passwordInput.minLength = isSecure && !isOther ? 8 : 0;
+  }
+
+  showButton.addEventListener("click", () => {
+    const isHiddenText = passwordInput.type === "password";
+    passwordInput.type = isHiddenText ? "text" : "password";
+    showButton.textContent = isHiddenText ? "Hide" : "Show";
+  });
+  networkSelect.addEventListener("change", updateFields);
+  updateFields();
+</script>
+</body>
+</html>

@@ -5,6 +5,8 @@ A modular GUI display system based on PySide6 for Smart Mirrors. It's built with
 
 This app does kinda assume you're working with a 1080p monitor. 
 
+Disclaimer: Good amounts of "vibe coding" done on this one. I feel dirty not stating otherwise...
+
 ---------------
 
 ### Dependencies
@@ -59,3 +61,7 @@ from module import ModuleName
 __all__ = ["Anything that isnt ModuleName"]
 ```
 
+### External App Communication
+The app has a `QLocalSocket` where it is listening for external commands.  
+You can utilize this for your project for other parts of your OS to control the Mirror GUI.
+See `/tools/mirrorctl.py` for usage of the tool

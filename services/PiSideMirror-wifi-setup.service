@@ -1,0 +1,23 @@
+# Shows a WiFi setup QR code on the mirror whenever the Pi is offline.
+# Install with install.sh in this folder (it fills in the paths and user id).
+
+[Unit]
+Description=PiSideMirror WiFi setup (hotspot and QR code when offline)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+# Root, because changing connections with nmcli and serving the page on port 80 need it
+User=root
+# The mirror's command socket is in its user's runtime dir; 1000 is that user's id (`id -u pi`)
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/usr/bin/python3 -u /home/pi/PiSideMirror/login_page/wifi_setup.py
+Restart=on-failure
+RestartSec=5
+# SIGINT lets it take the hotspot down and clear the mirror's setup screen before exiting
+KillSignal=SIGINT
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -4,3 +4,5 @@ __pycache__/
 Logs/
 *.json.bak
 *.json.tmp
+
+README_ai.md
