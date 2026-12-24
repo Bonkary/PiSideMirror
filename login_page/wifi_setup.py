@@ -1,7 +1,8 @@
 """Gets the mirror onto WiFi when it has no connection.
 
 Every few seconds this checks NetworkManager. If the Pi has been offline for
-a while (no WiFi or Ethernet connection), it:
+a while (no WiFi or Ethernet connection), or right away if it has no saved
+networks, it:
 
   1. scans for nearby networks,
   2. starts a hotspot whose password is made fresh and shown only on the mirror,
@@ -9,7 +10,8 @@ a while (no WiFi or Ethernet connection), it:
      one to join that hotspot, one to open the setup page,
   4. waits for someone to pick a network on the page, then drops the hotspot
      and joins that network with nmcli. NetworkManager saves it, so the Pi
-     rejoins it by itself after a reboot.
+     rejoins it by itself after a reboot,
+  5. restarts the mirror, so its modules load right away.
 
 If the password was wrong, the hotspot comes back with the reason on the
 mirror. If nobody uses the page for a while and the Pi has saved networks,
@@ -23,6 +25,7 @@ See README.md for installing it as a service.
 import argparse
 import queue
 import secrets
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -34,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from mirrorctl import getSocketPath, sendMirrorCommand  # noqa: E402
 
 hotspotName = "PiSideMirror-Setup"  # the hotspot's network name and its NetworkManager profile
+mirrorService = "PiSideMirror.service"
 checkSeconds = 3
 passwordLetters = "abcdefghjkmnpqrstuvwxyz23456789"  # nothing that looks alike (l/1, o/0)
 overlayFields = ("network", "password", "joinCode", "url", "message")
@@ -50,6 +54,17 @@ def wifiQrText(ssid: str, password: str) -> str:
             value = value.replace(special, "\\" + special)
         return value
     return "WIFI:T:WPA;S:{};P:{};;".format(escape(ssid), escape(password))
+
+
+def restartMirror() -> None:
+    """Restart the mirror so every module loads its data now, not at its next refresh. Leaves a stopped mirror stopped."""
+    log("Restarting the mirror")
+    try:
+        subprocess.run(["systemctl", "try-restart", mirrorService], capture_output=True, text=True, timeout=30, check=True)
+    except subprocess.CalledProcessError as error:
+        log("Couldn't restart the mirror: {}".format(error.stderr.strip()))
+    except (OSError, subprocess.TimeoutExpired) as error:
+        log("Couldn't restart the mirror: {}".format(error))
 
 
 class MirrorScreen:
@@ -118,6 +133,13 @@ class WifiSetup:
         except network.NetworkError:
             return False
 
+    def canSkipGrace(self) -> bool:
+        """Whether waiting is pointless: no saved network could come back, and nothing is connecting."""
+        try:
+            return not network.savedWifiNetworks(hotspotName) and network.isWaitingForSetup(self.interface)
+        except network.NetworkError:
+            return False
+
     def run(self) -> None:
         self.waitForInterface()
         network.stopHotspot(hotspotName)  # left over if this service was killed mid-setup
@@ -127,10 +149,10 @@ class WifiSetup:
                 offlineSince = None
             else:
                 if offlineSince is None:
-                    log("No connection; starting setup in {} s unless it comes back".format(self.options.grace))
+                    log("No connection; starting setup within {} s unless it comes back".format(self.options.grace))
                     offlineSince = time.monotonic()
                 # Give NetworkManager time to join a saved network on its own first (e.g. at boot)
-                if time.monotonic() - offlineSince >= self.options.grace:
+                if self.canSkipGrace() or time.monotonic() - offlineSince >= self.options.grace:
                     self.runSetup()
                     offlineSince = None
             self.screen.sync()
@@ -139,6 +161,7 @@ class WifiSetup:
     def runSetup(self) -> None:
         """Run the hotspot and setup page until the Pi is online again."""
         log("Starting WiFi setup")
+        self.screen.show(message="Starting WiFi setup…")  # scanning and the hotspot take a few seconds
         hotspotPassword = "".join(secrets.choice(passwordLetters) for _ in range(8))
         errorMessage = ""
         while True:
@@ -175,6 +198,7 @@ class WifiSetup:
             log(errorMessage)
 
         log("Online again; setup finished")
+        restartMirror()
         self.screen.hide()
 
     def startHotspot(self, hotspot_password: str, error_message: str) -> Portal | None:
@@ -221,7 +245,7 @@ def parse_options() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--port", type=int, default=80, help="port for the setup page (default 80)")
     parser.add_argument("--grace", type=int, default=30,
-                        help="seconds offline before setup starts (default 30)")
+                        help="seconds offline before setup starts, if there are saved networks to wait for (default 30)")
     parser.add_argument("--retry-saved", type=int, default=300,
                         help="seconds without anyone on the page before checking saved networks again (default 300)")
     return parser.parse_args()

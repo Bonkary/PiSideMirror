@@ -346,12 +346,13 @@ from the network, and only the mirror's user (or root) can use it.
 
 ## WiFi setup screen
 
-When the Pi has had no WiFi or Ethernet connection for 30 seconds, the mirror shows two QR codes:
+When the Pi has had no WiFi or Ethernet connection for 30 seconds, or right away if it has no saved networks, the mirror shows two QR codes:
 
 1. The first joins your phone to the mirror's own hotspot, `PiSideMirror-Setup`.
 2. The second opens a page where you pick a network and type its password. Most phones open it by themselves.
 
-The Pi then joins that network and remembers it. If the password is wrong, the QR codes come
+The Pi then joins that network and remembers it, and the mirror's service restarts so its modules
+load right away. The Pi itself doesn't reboot. If the password is wrong, the QR codes come
 back with the reason. If nobody is using the page, it checks every 5 minutes whether a saved
 network is back.
 

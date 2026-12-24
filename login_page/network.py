@@ -65,6 +65,14 @@ def isOnline(hotspot_name: str) -> bool:
     return False
 
 
+def isWaitingForSetup(interface: str) -> bool:
+    """True if the WiFi device is ready but unused, and no WiFi or Ethernet device is busy connecting."""
+    states = {device: state for device, deviceType, state in terseRows(["-f", "DEVICE,TYPE,STATE", "device"])
+              if deviceType in ("wifi", "ethernet")}
+    return states.get(interface) == "disconnected" and not any(
+        state.startswith("connecting") for state in states.values())
+
+
 def scanNetworks(interface: str) -> list[dict]:
     """Nearby networks, strongest first: [{"ssid": "Home", "signal": 72, "security": "WPA2"}, ...]."""
     fields = ["-f", "SSID,SIGNAL,SECURITY", "device", "wifi", "list", "ifname", interface]

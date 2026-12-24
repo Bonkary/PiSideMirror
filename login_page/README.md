@@ -11,9 +11,11 @@ the mirror so anyone standing in front of it can get it back online from a phone
 4. Pick a network and type its password. The Pi drops the hotspot and joins that
    network with `nmcli`. NetworkManager saves it, so the Pi rejoins it by itself
    after reboots.
+5. Once it's online, the mirror restarts so its modules load their data right away.
 
 If the password is wrong, the hotspot comes back and the mirror says what went
-wrong. Saved networks still win: setup only starts after 30 seconds offline,
+wrong. Saved networks still win: setup only starts after 30 seconds offline
+(or right away if there are no saved networks),
 and while nobody is using the page, the Pi checks every 5 minutes whether a saved
 network is back (say, after the router restarts).
 
@@ -50,7 +52,7 @@ Pi's own screen or keyboard, not over SSH through WiFi:
 sudo nmcli device disconnect wlan0
 ```
 
-After 30 seconds the QR codes appear. Watch what it does with:
+After 30 seconds the QR codes appear (right away if the Pi has no saved networks). Watch what it does with:
 
 ```
 journalctl -u PiSideMirror-wifi-setup -f
@@ -60,7 +62,7 @@ Options (add them to `ExecStart` in the service file):
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--grace` | 30 | seconds offline before setup starts |
+| `--grace` | 30 | seconds offline before setup starts, if there are saved networks |
 | `--retry-saved` | 300 | seconds with nobody on the page before checking saved networks again |
 | `--port` | 80 | port for the setup page |
 
