@@ -28,4 +28,3 @@ systemctl enable PiSideMirror-wifi-setup.service
 systemctl restart PiSideMirror-wifi-setup.service
 
 echo "Installed. Follow it with: journalctl -u PiSideMirror-wifi-setup -f"
-echo "The mirror needs segno to draw the QR codes: /venv/mirror/bin/pip install segno"
