@@ -47,8 +47,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 
-.restartButton { margin-left: auto; white-space: nowrap; }
-.restartButton:disabled { opacity: 0.6; cursor: default; }
+.updateButton { margin-left: auto; }
+.updateButton, .restartButton { white-space: nowrap; }
+.updateButton:disabled, .restartButton:disabled { opacity: 0.6; cursor: default; }
 
 .menuButton {
     display: none;
@@ -436,6 +437,11 @@ button.block:hover { border-color: var(--accent); }
 
 @media (max-width: 720px) {
     .menuButton { display: block; }
+    /* The two buttons share a row under the title */
+    .topbar { flex-wrap: wrap; }
+    .topbar h1 { flex: 1; }
+    .topbar::after { content: ""; flex-basis: 100%; order: 1; }
+    .updateButton, .restartButton { order: 2; flex: 1; margin-left: 0; }
     .shell { grid-template-columns: 1fr; }
     .sidebar {
         display: none;

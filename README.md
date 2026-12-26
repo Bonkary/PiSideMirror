@@ -100,9 +100,11 @@ To run the mirror by hand, stop the service with `sudo systemctl stop PiSideMirr
 bash ~/PiSideMirror/update.sh
 ```
 
+Or press **Update Mirror** on the [config website](#config-website).
+
 This downloads the latest version from GitHub, installs anything new it needs, and restarts the mirror.
 It keeps your settings, and does nothing if you're already up to date. If an update
-fails partway, run it again.
+fails partway, run it again. To see what an update from the website did, run `journalctl -u PiSideMirror-update`.
 
 It replaces the files in `/etc/systemd/system/`, so make changes to the services with
 `sudo systemctl edit`, like [the website's password](#config-website).
@@ -305,6 +307,7 @@ You can also [add it to your phone's home screen](#the-app).
 - **Version dropdown:** switch between a module's alternate versions.
 - **Reset to defaults button:** puts a module's settings back to its defaults, including erasing any login. The module keeps its spot on the mirror and stays shown or hidden.
 - **Restart Mirror button:** applies your changes.
+- **Update Mirror button:** installs the latest version from GitHub, like [`update.sh`](#updating).
 
 It protects your settings in a few ways:
 
@@ -490,7 +493,7 @@ journalctl -u PiSideMirror -f
 | "iCloud sign-in failed" | Use an app-specific password, not your normal Apple one |
 | "Weather unavailable" | Check the connection and the spelling of `location`. It retries every minute |
 | `mirrorctl.py` can't reach the mirror | Run it as the same user as the mirror |
-| Restart Mirror button fails | Run `install.sh` again. It sets up the permission the button needs |
+| Restart Mirror or Update Mirror button fails | Run `install.sh` again. It sets up the permission the buttons need |
 
 ## Known issues
 

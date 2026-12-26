@@ -11,11 +11,22 @@ set -euo pipefail
 say() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
+# The website's Update Mirror button runs this as root with MIRROR_USER set
+# (services/PiSideMirror-update.service). Then root's steps need no sudo, and the rest runs as that user.
+if [ "$(id -u)" -eq 0 ] && [ -n "${MIRROR_USER:-}" ]; then
+    sudo() { "$@"; }
+    asUser() { runuser -u "$MIRROR_USER" -- env HOME="$(getent passwd "$MIRROR_USER" | cut -d: -f6)" "$@"; }
+else
+    MIRROR_USER="$(id -un)"
+    asUser() { command "$@"; }
+fi
+
+git() { asUser git "$@"; }
 isEnabled() { systemctl is-enabled --quiet "$1" 2>/dev/null; }
 
 main() {
     [ $# -eq 0 ] || fail "This doesn't take any options. Usage: bash update.sh"
-    [ "$(id -u)" -ne 0 ] || fail "Run this as your normal user, without sudo. It asks for your password when it needs to."
+    [ "$MIRROR_USER" != root ] || fail "Run this as your normal user, without sudo. It asks for your password when it needs to."
 
     local projectDir
     projectDir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"

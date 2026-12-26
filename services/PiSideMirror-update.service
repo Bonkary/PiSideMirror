@@ -1,0 +1,16 @@
+# Runs update.sh for the config site's "Update Mirror" button. install.sh installs it.
+# It's separate from the website, because updating restarts the website.
+
+[Unit]
+Description=PiSideMirror update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Root, because nobody is there to type a sudo password. The scripts run git and pip as MIRROR_USER.
+User=root
+Environment=MIRROR_USER=pi
+Environment=DEBIAN_FRONTEND=noninteractive
+# The website reads the log to show how it's going
+ExecStart=/bin/bash -o pipefail -c 'bash /home/pi/PiSideMirror/update.sh 2>&1 | tee /run/pisidemirror-update.log'

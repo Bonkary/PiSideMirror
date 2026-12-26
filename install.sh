@@ -22,8 +22,18 @@ say() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
+# The website's Update Mirror button runs this as root with MIRROR_USER set
+# (services/PiSideMirror-update.service). Then root's steps need no sudo, and the rest runs as that user.
+if [ "$(id -u)" -eq 0 ] && [ -n "${MIRROR_USER:-}" ]; then
+    sudo() { "$@"; }
+    asUser() { runuser -u "$MIRROR_USER" -- env HOME="$(getent passwd "$MIRROR_USER" | cut -d: -f6)" "$@"; }
+else
+    MIRROR_USER="$(id -un)"
+    asUser() { command "$@"; }
+fi
+
 checkSystem() {
-    [ "$(id -u)" -ne 0 ] || fail "Run this as your normal user, without sudo. It asks for your password when it needs to."
+    [ "$MIRROR_USER" != root ] || fail "Run this as your normal user, without sudo. It asks for your password when it needs to."
     command -v apt-get >/dev/null || fail "This installer needs a Debian-based system, such as Raspberry Pi OS."
     command -v sudo >/dev/null || fail "This installer needs sudo."
     case "$(uname -m)" in
@@ -57,12 +67,12 @@ findProject() {
         PROJECT_DIR="$HOME/PiSideMirror"
         if [ -d "$PROJECT_DIR/.git" ]; then
             say "Updating $PROJECT_DIR"
-            git -C "$PROJECT_DIR" pull --ff-only || warn "Couldn't update it, so the copy that's there will be used."
+            asUser git -C "$PROJECT_DIR" pull --ff-only || warn "Couldn't update it, so the copy that's there will be used."
         elif [ -e "$PROJECT_DIR" ]; then
             fail "$PROJECT_DIR already exists but wasn't downloaded with git. Run 'bash $PROJECT_DIR/install.sh', or move it away."
         else
             say "Downloading PiSideMirror to $PROJECT_DIR"
-            git clone "$REPO_URL" "$PROJECT_DIR"
+            asUser git clone "$REPO_URL" "$PROJECT_DIR"
         fi
     fi
 
@@ -75,16 +85,16 @@ findProject() {
 installPython() {
     say "Installing Python packages (this can take a while)"
     if [ ! -x "$VENV_DIR/bin/python" ]; then
-        sudo install -d -o "$MIRROR_USER" -g "$(id -gn)" "$VENV_DIR"
-        python3 -m venv "$VENV_DIR"
+        sudo install -d -o "$MIRROR_USER" -g "$(id -gn "$MIRROR_USER")" "$VENV_DIR"
+        asUser python3 -m venv "$VENV_DIR"
     fi
     "$VENV_DIR/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 12))' \
         || fail "$VENV_DIR uses an older Python than 3.12. Move it away and run this again."
 
     # PySide6 is too big for /tmp on Pis that keep it in memory
     local pipCommand=(env TMPDIR=/var/tmp "$VENV_DIR/bin/python" -m pip install --no-cache-dir -r "$PROJECT_DIR/requirements.txt")
-    if [ -w "$VENV_DIR/bin" ]; then
-        "${pipCommand[@]}" </dev/null
+    if asUser test -w "$VENV_DIR/bin"; then
+        asUser "${pipCommand[@]}" </dev/null
     else
         sudo "${pipCommand[@]}" </dev/null
     fi
@@ -95,6 +105,7 @@ installFile() {
     local sourcePath="$1" targetPath="$2"
     sed -e "s|/home/pi/PiSideMirror|$PROJECT_DIR|g" \
         -e "s|^User=pi\$|User=$MIRROR_USER|" \
+        -e "s|^Environment=MIRROR_USER=pi\$|Environment=MIRROR_USER=$MIRROR_USER|" \
         -e "s|subject.user == \"pi\"|subject.user == \"$MIRROR_USER\"|" \
         "$sourcePath" | sudo tee "$targetPath" >/dev/null
     sudo chmod 644 "$targetPath"
@@ -136,6 +147,8 @@ installWebsite() {
     else
         installFile "$PROJECT_DIR/services/PiSideMirror-webserver.service" "$unitPath"
     fi
+    # Only runs when someone presses Update Mirror
+    installFile "$PROJECT_DIR/services/PiSideMirror-update.service" "$UNIT_DIR/PiSideMirror-update.service"
     sudo systemctl daemon-reload
     sudo systemctl enable PiSideMirror-webserver
     sudo systemctl restart PiSideMirror-webserver
@@ -181,7 +194,6 @@ main() {
     done
 
     checkSystem
-    MIRROR_USER="$(id -un)"
     installPackages
     findProject
     installPython
@@ -192,7 +204,8 @@ main() {
 
     # update.sh compares this to the latest version
     if [ -e "$PROJECT_DIR/.git" ]; then
-        git -C "$PROJECT_DIR" rev-parse HEAD > "$(git -C "$PROJECT_DIR" rev-parse --absolute-git-dir)/installed-version"
+        asUser git -C "$PROJECT_DIR" rev-parse HEAD \
+            | asUser tee "$(asUser git -C "$PROJECT_DIR" rev-parse --absolute-git-dir)/installed-version" >/dev/null
     fi
 
     if $wantsWebsite; then

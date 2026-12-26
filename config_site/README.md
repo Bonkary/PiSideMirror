@@ -90,3 +90,4 @@ browser and home screen icon: `icon.svg`, and PNG copies with square corners for
 | `altPicker.js` | The Version dropdown for modules with alternate versions |
 | `jsonEditor.js` | The JSON tab |
 | `restart.js` | The Restart Mirror button |
+| `update.js` | The Update Mirror button, and following an update until it's done |

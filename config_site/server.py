@@ -28,6 +28,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -54,6 +55,9 @@ LOCKED_MODULE_PATHS = (("name",), ("size",), ("alts",), ("appliedAlt",))
 # to restart the unit; see services/50-pisidemirror-restart.rules.
 RESTART_COMMAND = ["systemctl", "restart", "PiSideMirror"]
 RESTART_TIMEOUT_SECONDS = 30
+# Updating restarts this site, so it runs in a service of its own (services/PiSideMirror-update.service)
+UPDATE_SERVICE = "PiSideMirror-update.service"
+UPDATE_LOG = Path("/run/pisidemirror-update.log")
 
 GRID_COLUMNS = 2
 GRID_ROWS = 4
@@ -246,6 +250,63 @@ class ConfigStore:
         }
 
 
+class UpdateError(Exception):
+    pass
+
+
+def runSystemctl(args: list[str]) -> str:
+    try:
+        result = subprocess.run(["systemctl", *args], capture_output=True, text=True, timeout=RESTART_TIMEOUT_SECONDS)
+    except FileNotFoundError:
+        raise UpdateError("systemctl isn't available on this machine")
+    except subprocess.TimeoutExpired:
+        raise UpdateError("systemctl took too long")
+    if result.returncode != 0:
+        raise UpdateError((result.stderr or result.stdout).strip() or f"systemctl exited with code {result.returncode}")
+    return result.stdout
+
+
+def updateServiceState() -> dict:
+    """The update service's LoadState, ActiveState and InvocationID (new each time it runs)."""
+    output = runSystemctl(["show", UPDATE_SERVICE, "-p", "LoadState", "-p", "ActiveState", "-p", "InvocationID"])
+    return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+
+
+def isUpdating(service_state: dict) -> bool:
+    return service_state.get("ActiveState") not in ("inactive", "failed", None)
+
+
+def startUpdate() -> None:
+    before = updateServiceState()
+    if before.get("LoadState") != "loaded":
+        raise UpdateError("Updating from here isn't set up yet. Run 'bash update.sh' on the Pi once.")
+    if isUpdating(before):
+        return
+    runSystemctl(["start", "--no-block", UPDATE_SERVICE])
+    # Wait until it has really started, so the page doesn't mistake the last update's result for this one's
+    for _ in range(20):
+        if updateServiceState().get("InvocationID") != before.get("InvocationID"):
+            return
+        time.sleep(0.1)
+
+
+def updateStatus() -> dict:
+    """How the current or last update is going: {"state": "running", "failed" or "done", ...}."""
+    serviceState = updateServiceState()
+    try:
+        lines = UPDATE_LOG.read_text(errors="replace").splitlines()
+    except OSError:
+        lines = []
+    steps = [line.removeprefix("==> ") for line in lines if line.startswith("==> ")]
+    if isUpdating(serviceState):
+        return {"state": "running", "step": steps[-1] if steps else ""}
+    if serviceState.get("ActiveState") == "failed":
+        errors = [line.removeprefix("Error: ") for line in lines if line.startswith("Error: ")]
+        return {"state": "failed", "error": errors[-1] if errors else
+                "The update failed. To see why, run 'journalctl -u PiSideMirror-update -n 50' on the Pi."}
+    return {"state": "done", "upToDate": "Already up to date" in steps}
+
+
 class Handler(SimpleHTTPRequestHandler):
     store: ConfigStore
     password: str | None = None
@@ -312,6 +373,13 @@ class Handler(SimpleHTTPRequestHandler):
 
         if route == "/api/summary":
             self._sendJson(HTTPStatus.OK, self.store.summary())
+            return
+
+        if route == "/api/update":
+            try:
+                self._sendJson(HTTPStatus.OK, updateStatus())
+            except UpdateError as error:
+                self._sendJson(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(error)})
             return
 
         configName = self._configName()
@@ -408,6 +476,18 @@ class Handler(SimpleHTTPRequestHandler):
             return
         self._sendJson(HTTPStatus.OK, {"reset": True})
 
+    def _startUpdate(self):
+        # Other websites can't send this type without the browser asking first, so they can't start an update
+        if self.headers.get_content_type() != "application/json":
+            self._sendJson(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "Expected JSON"})
+            return
+        try:
+            startUpdate()
+        except UpdateError as error:
+            self._sendJson(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"Couldn't start the update: {error}"})
+            return
+        self._sendJson(HTTPStatus.OK, {"started": True})
+
     def do_POST(self):
         if not self._requireAuth():
             return
@@ -417,6 +497,9 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if route.startswith("/api/reset/"):
             self._resetModule(unquote(route.removeprefix("/api/reset/")))
+            return
+        if route == "/api/update":
+            self._startUpdate()
             return
         if route != "/api/restart":
             self._sendJson(HTTPStatus.NOT_FOUND, {"error": "Unknown endpoint"})
